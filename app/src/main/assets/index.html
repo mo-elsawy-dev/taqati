@@ -279,7 +279,12 @@ function render(r){
   if(r.rhr!=null)rows.push('نبض الراحة: '+Math.round(r.rhr)+(r.rhrBaseline!=null?' · خط أساسك '+Math.round(r.rhrBaseline):''));
   if(r.steps!=null)rows.push('الخطوات: '+Math.round(r.steps));
   if(r.distanceKm!=null)rows.push('المسافة: '+(Math.round(r.distanceKm*10)/10)+' كم');
-  if(r.kcalOut!=null)rows.push('سعرات محروقة: '+Math.round(r.kcalOut));
+  if(r.kcalOut!=null){
+    var burned='إجمالي محروق: '+Math.round(r.kcalOut);
+    if(r.kcalOutSource==='estimate')burned+=' (تقدير)';
+    if(r.activeKcal!=null)burned+=' · نشطة: '+Math.round(r.activeKcal);
+    rows.push(burned);
+  }
   if(r.kcalIn!=null)rows.push('سعرات متناولة: '+Math.round(r.kcalIn));
   if(r.proteinG!=null)rows.push('بروتين: '+Math.round(r.proteinG)+' جم');
   if(r.waterL!=null)rows.push('مياه: '+(Math.round(r.waterL*10)/10)+' لتر');
