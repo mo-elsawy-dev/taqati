@@ -2,7 +2,7 @@ plugins { id("com.android.application"); id("org.jetbrains.kotlin.android") }
 android {
     namespace = "com.mo.taqati"
     compileSdk = 36
-    defaultConfig { applicationId = "com.mo.taqati"; minSdk = 28; targetSdk = 36; versionCode = 3; versionName = "2.2" }
+    defaultConfig { applicationId = "com.mo.taqati"; minSdk = 28; targetSdk = 36; versionCode = 4; versionName = "2.3" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 kotlin { jvmToolchain(17) }
