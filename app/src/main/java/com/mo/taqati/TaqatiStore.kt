@@ -16,18 +16,37 @@ class TaqatiStore(context: Context) {
 
     // ---------------------------------------------------------- الإدخال اليدوي
 
-    fun manualJson(): String = sp.getString("manual", "{}") ?: "{}"
+    fun manualJson(): String = rollDay().toString()
+
+    private fun today(): String = java.time.LocalDate.now().toString()
+
+    /**
+     * الإدخال اليومي يتصفّر مع يوم جديد: كل حاجة ما عدا وقت الاستيقاظ والوزن.
+     * التصفير بيتكتب على الجهاز نفسه، مش بيتفلتر وقت القراءة بس.
+     */
+    private fun rollDay(): JSONObject {
+        val o = try {
+            JSONObject(sp.getString("manual", "{}") ?: "{}")
+        } catch (_: Exception) {
+            JSONObject()
+        }
+        if (sp.getString("manual_day", "") != today()) {
+            KEYS.filter { it != "wake" && it != "weight" }.forEach { o.remove(it) }
+            sp.edit().putString("manual", o.toString()).putString("manual_day", today()).apply()
+        }
+        return o
+    }
 
     fun saveManual(json: String) {
         try {
             val incoming = JSONObject(json)
-            val merged = JSONObject(manualJson())
+            val merged = rollDay()
             val keys = incoming.keys()
             while (keys.hasNext()) {
                 val k = keys.next()
                 merged.put(k, incoming.optString(k, ""))
             }
-            sp.edit().putString("manual", merged.toString()).apply()
+            sp.edit().putString("manual", merged.toString()).putString("manual_day", today()).apply()
         } catch (_: Exception) {
         }
     }
