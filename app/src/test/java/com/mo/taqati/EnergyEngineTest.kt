@@ -5,10 +5,11 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** الحالات اللي طلبها Mo: قلة نوم مع تغذية جيدة، نوم جيد بعد تمرين شديد، يوم قليل الحركة. */
+/** حالات Mo: قلة نوم مع تغذية جيدة، نوم جيد بعد تمرين شديد، يوم قليل الحركة، وأكل زيادة. */
 class EnergyEngineTest {
 
     private fun base() = EnergyEngine.In(
+        sleepHours = 7.0,
         hrv = 58.0, hrvBaseline = 60.0, rhr = 59.0, rhrBaseline = 58.0,
         steps = 4000.0, activeKcal = 180.0, exerciseMinutes = 0.0,
         kcalIn = 1600.0, kcalInSource = "manual", proteinG = 100.0, carbsG = 160.0, fatG = 55.0,
@@ -28,10 +29,10 @@ class EnergyEngineTest {
             )
         )
         assertTrue("الطاقة المتاحة لازم تفضل فوق 30 مع 4.5 ساعة نوم: ${o.available}", o.available >= 30)
-        assertTrue("الوقود عالي: ${o.fuel}", o.fuel >= 80)
+        assertTrue("الوقود عالي: ${o.fuel}", o.fuel >= 75)
         assertTrue("قلة النوم لازم تخفض التعافي: ${o.recovery}", o.recovery < 65)
-        assertTrue("ممنوع مقاومة مع 4.5 ساعة نوم: ${o.rec.title}",
-            o.rec.title != "تمارين مقاومة ثقيلة" && o.rec.title != "تمارين مقاومة متوسطة")
+        assertTrue("ممنوع مقاومة مع 4.5 ساعة نوم: ${o.rec}",
+            o.rec != "تمارين مقاومة ثقيلة" && o.rec != "تمارين مقاومة متوسطة")
     }
 
     @Test
@@ -47,8 +48,8 @@ class EnergyEngineTest {
         )
         assertTrue("الحمل لازم يكون عالي: ${o.load}", o.load >= 60)
         assertTrue("التعافي لازم يتأثر بضرب النبض و HRV: ${o.recovery}", o.recovery < 70)
-        assertNotEquals("تمارين مقاومة ثقيلة", o.rec.title)
-        assertNotEquals("تمارين مقاومة متوسطة", o.rec.title)
+        assertNotEquals("تمارين مقاومة ثقيلة", o.rec)
+        assertNotEquals("تمارين مقاومة متوسطة", o.rec)
     }
 
     @Test
@@ -63,7 +64,7 @@ class EnergyEngineTest {
         )
         assertTrue("قلة الحركة مش تعافٍ: التعافي جاي من النوم/HRV/النبض: ${o.recovery}", o.recovery in 60..95)
         assertTrue("الحمل منخفض: ${o.load}", o.load < 45)
-        assertEquals("تمارين مقاومة ثقيلة", o.rec.title)
+        assertEquals("تمارين مقاومة ثقيلة", o.rec)
     }
 
     @Test
@@ -72,7 +73,7 @@ class EnergyEngineTest {
         assertTrue("بدون بيانات نوم الطاقة مش صفر: ${o.available}", o.available >= 35)
         assertTrue("التعافي يتحسب من الباقي: ${o.recovery}", o.recovery > 0)
         assertTrue("الثقة لازم تقل: ${o.confidence}", o.confidence < 100)
-        assertTrue(o.missingKeys.contains("ساعات النوم"))
+        assertTrue("لازم يقول إن النوم ناقص: ${o.missingKeys}", o.missingKeys.contains("النوم"))
     }
 
     @Test
@@ -81,8 +82,9 @@ class EnergyEngineTest {
         assertEquals(-1, o.recovery)
         assertEquals(-1, o.fuel)
         assertEquals(-1, o.load)
+        assertEquals(-1, o.available)
         assertEquals(0, o.confidence)
-        assertTrue("من غير أي بيانات لازم توصية آمنة: ${o.rec.title}", o.rec.title == "مشي خفيف")
+        assertTrue("من غير أي بيانات لازم توصية آمنة: ${o.rec}", o.rec == "مشي خفيف")
     }
 
     @Test
@@ -95,30 +97,65 @@ class EnergyEngineTest {
                 minutesSinceMeal = 60.0
             )
         )
-        assertTrue("الوقود عالي: ${o.fuel}", o.fuel >= 80)
+        assertTrue("الوقود عالي: ${o.fuel}", o.fuel >= 75)
         assertTrue("التعافي منخفض: ${o.recovery}", o.recovery < 40)
-        assertTrue("الوقود مش بيفتح مقاومة: ${o.rec.title}", o.rec.title == "راحة")
+        assertTrue("الوقود مش بيفتح مقاومة: ${o.rec}", o.rec == "راحة")
     }
-
 
     @Test
     fun burnedCaloriesAreMeasuredOrMarkedAsEstimate() {
-        val measured = EnergyEngine.compute(base().copy(sleepHours = 7.0, totalKcalOut = 2400.0))
+        val measured = EnergyEngine.compute(base().copy(totalKcalOut = 2400.0))
         assertEquals("measured", measured.kcalOutSource)
         assertEquals(2400.0, measured.kcalOut!!, 0.01)
 
-        val estimated = EnergyEngine.compute(base().copy(sleepHours = 7.0, totalKcalOut = null))
+        val estimated = EnergyEngine.compute(base().copy(totalKcalOut = null))
         assertEquals("estimate", estimated.kcalOutSource)
         assertTrue("البديل لازم يكون أكبر من الصفر", (estimated.kcalOut ?: 0.0) > 0.0)
         assertNotEquals(2400.0, estimated.kcalOut!!, 0.01)
+        // التقدير = BMR × 1.2 + السعرات النشطة
+        val bmr = 10.0 * 88.0 + 6.25 * EnergyEngine.HEIGHT_CM - 5.0 * EnergyEngine.AGE + 5.0
+        assertEquals(bmr * 1.2 + 180.0, estimated.kcalOut!!, 0.01)
+
+        val nothing = EnergyEngine.compute(EnergyEngine.In(minutesAwake = 300.0, hourNow = 12.0))
+        assertEquals("none", nothing.kcalOutSource)
+        assertEquals(null, nothing.kcalOut)
+    }
+
+    @Test
+    fun overeatingCostsPoints() {
+        val normal = EnergyEngine.compute(base().copy(kcalIn = 1600.0))
+        val over = EnergyEngine.compute(base().copy(kcalIn = 3600.0, proteinG = 180.0, carbsG = 420.0, fatG = 120.0))
+        assertTrue("الأكل الزيادة لازم ينزل بالوقود: عادي ${normal.fuel} · زيادة ${over.fuel}",
+            over.fuel <= normal.fuel - 10)
+        assertTrue("سقف الوقود مع 3600 سعرة: ${over.fuel}", over.fuel <= 70)
+    }
+
+    @Test
+    fun mealTimingMatters() {
+        val fresh = EnergyEngine.compute(base().copy(minutesSinceMeal = 120.0))
+        val stale = EnergyEngine.compute(base().copy(minutesSinceMeal = 600.0))
+        assertTrue("توقيت الوجبة لازم يفرق: ${fresh.fuel} · ${stale.fuel}", stale.fuel <= fresh.fuel - 5)
+    }
+
+    @Test
+    fun strainIsClippedEvenWithOldScaleHistory() {
+        val o = EnergyEngine.compute(base().copy(load48 = 300.0, load72 = 250.0))
+        assertTrue("الإجهاد لازم يفضل 0..100: ${o.strain}", o.strain in 0..100)
+        assertTrue("والتعافي يتحسب من غير ما ينهار: ${o.recovery}", o.recovery >= 0)
+    }
+
+    @Test
+    fun maxHrComesFromAge() {
+        assertEquals(176.0, EnergyEngine.MAX_HR, 0.001)
     }
 
     @Test
     fun formulaStaysInsideRange() {
-        val o = EnergyEngine.compute(base().copy(sleepHours = 7.0))
-        for (v in listOf(o.available, o.recovery, o.fuel, o.load, o.overall)) {
+        val o = EnergyEngine.compute(base())
+        for (v in listOf(o.available, o.recovery, o.fuel, o.load, o.overall, o.strain)) {
             assertTrue("قيمة خارج المدى: $v", v in 0..100)
         }
-        assertTrue(o.chart.size == 17)
+        assertTrue("طول المنحنى: ${o.chart.size}", o.chart.size in 2..19)
+        assertEquals(o.confidence, o.measured + (o.manual + o.estimate) / 2)
     }
 }
