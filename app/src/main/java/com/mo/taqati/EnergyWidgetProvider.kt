@@ -14,7 +14,7 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Home screen widget: a battery filled to the current energy score, the score number,
+ * Home screen widget: a battery filled to Available Energy (الطاقة المتاحة), the score number,
  * an arrow with today's change since the first reading after waking, and the last update time.
  */
 class EnergyWidgetProvider : AppWidgetProvider() {
@@ -47,7 +47,7 @@ class EnergyWidgetProvider : AppWidgetProvider() {
         fun build(context: Context): RemoteViews {
             val store = TaqatiStore(context)
             val views = RemoteViews(context.packageName, R.layout.widget_energy)
-            val score = store.lastScore()
+            val score = store.availableScore()
             val known = score >= 0
             val base = store.baselineScore()
             val delta = if (known && base >= 0) score - base else null

@@ -7,59 +7,118 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * SharedPreferences bridge between the WebView page and the widget.
- * The page saves its input values and its card order through the TaqatiNative JS bridge;
- * the widget reads the same store.
+ * كل ما يُحفظ على الجهاز: الإدخالات اليدوية، آخر قراءة من Health Connect،
+ * آخر نتيجة من المحرك، وسجل 28 يوم لـ HRV ونبض الراحة والحمل.
  */
 class TaqatiStore(context: Context) {
 
     private val sp = context.applicationContext.getSharedPreferences("taqati", Context.MODE_PRIVATE)
 
-    data class Inputs(
-        val sleepHours: Double,
-        val wakeMinutes: Int,
-        val quality: Int,
-        val steps: Long,
-        val nap: Int,
-        val work: Int,
-        val rpe: Int,
-        val cardio: Int,
-        val strength: Int,
-        val pain: String,
-        val last: String
-    )
+    // ---------------------------------------------------------- الإدخال اليدوي
 
-    fun saveInputs(json: String) {
+    fun manualJson(): String = sp.getString("manual", "{}") ?: "{}"
+
+    fun saveManual(json: String) {
         try {
-            val o = JSONObject(json)
-            val e = sp.edit()
-            for (k in KEYS) if (o.has(k)) e.putString(k, o.optString(k, ""))
-            e.apply()
+            val incoming = JSONObject(json)
+            val merged = JSONObject(manualJson())
+            val keys = incoming.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                merged.put(k, incoming.optString(k, ""))
+            }
+            sp.edit().putString("manual", merged.toString()).apply()
         } catch (_: Exception) {
         }
     }
 
-    fun inputs(): Inputs {
-        val wake = sp.getString("wake", "07:00") ?: "07:00"
-        val parts = wake.split(":")
-        val wh = parts.getOrNull(0)?.trim()?.toIntOrNull() ?: 7
-        val wm = parts.getOrNull(1)?.trim()?.toIntOrNull() ?: 0
-        return Inputs(
-            sleepHours = sp.getString("sleep", "7")?.toDoubleOrNull() ?: 7.0,
-            wakeMinutes = (wh.coerceIn(0, 23) * 60 + wm.coerceIn(0, 59)),
-            quality = sp.getString("quality", "8")?.toIntOrNull() ?: 8,
-            steps = sp.getString("steps", "3000")?.toLongOrNull() ?: 3000L,
-            nap = sp.getString("nap", "0")?.toIntOrNull() ?: 0,
-            work = sp.getString("mins", "0")?.toIntOrNull() ?: 0,
-            rpe = sp.getString("rpe", "4")?.toIntOrNull() ?: 4,
-            cardio = sp.getString("cardio", "0")?.toIntOrNull() ?: 0,
-            strength = sp.getString("strength", "0")?.toIntOrNull() ?: 0,
-            pain = sp.getString("pain", "none") ?: "none",
-            last = sp.getString("last", "lower") ?: "lower"
-        )
+    // ---------------------------------------------------------- آخر قراءة HC
+
+    fun snapshotJson(): String = sp.getString("snapshot", "") ?: ""
+
+    fun saveSnapshot(json: String) {
+        sp.edit().putString("snapshot", json).apply()
     }
 
-    /** Page settings: the card order and anything else the page wants to keep. */
+    // ---------------------------------------------------------- آخر نتيجة
+
+    fun resultJson(): String = sp.getString("result", "") ?: ""
+
+    fun saveResult(json: String, available: Int, time: Long, live: Boolean) {
+        sp.edit().putString("result", json)
+            .putInt("w_score", available)
+            .putLong("w_time", time)
+            .putBoolean("w_live", live)
+            .apply()
+    }
+
+    // ---------------------------------------------------------- الويدجيت
+
+    fun availableScore(): Int = sp.getInt("w_score", -1)
+    fun lastTime(): Long = sp.getLong("w_time", 0L)
+    fun liveRead(): Boolean = sp.getBoolean("w_live", false)
+    fun baselineScore(): Int = sp.getInt("w_base", -1)
+    fun dayKey(): String = sp.getString("w_day", "") ?: ""
+
+    /** أول قراءة في اليوم تبقى أساس اليوم، والفرق عنها هو اتجاه الويدجيت. */
+    fun recordBaseline(available: Int, day: String) {
+        if (dayKey() != day || baselineScore() < 0) {
+            sp.edit().putInt("w_base", available).putString("w_day", day).apply()
+        }
+    }
+
+    // ---------------------------------------------------------- المزامنة
+
+    fun lastSyncTime(): Long = sp.getLong("last_sync", 0L)
+    fun lastSyncLive(): Boolean = sp.getBoolean("last_sync_live", false)
+
+    fun setLastSync(time: Long, live: Boolean) {
+        sp.edit().putLong("last_sync", time).putBoolean("last_sync_live", live).apply()
+    }
+
+    // ---------------------------------------------------------- السجل التاريخي
+
+    fun pushDaily(key: String, day: String, value: Double) {
+        val map = history(key)
+        map[day] = value
+        val keep = map.entries.sortedBy { it.key }.takeLast(28)
+        val out = JSONObject()
+        for (e in keep) out.put(e.key, e.value)
+        sp.edit().putString("hist_$key", out.toString()).apply()
+    }
+
+    fun history(key: String): MutableMap<String, Double> {
+        val out = LinkedHashMap<String, Double>()
+        try {
+            val o = JSONObject(sp.getString("hist_$key", "{}") ?: "{}")
+            val keys = o.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = o.optDouble(k, Double.NaN)
+                if (!v.isNaN()) out[k] = v
+            }
+        } catch (_: Exception) {
+        }
+        return out
+    }
+
+    /** الوسيط لآخر 28 يوم، بدون يوم اليوم نفسه. أقل من 3 قراءات = لا خط أساس بعد. */
+    fun baseline(key: String, today: String): Double? {
+        val values = history(key).filterKeys { it != today }.values.toList().sorted()
+        if (values.size < 3) return null
+        val n = values.size
+        return if (n % 2 == 1) values[n / 2] else (values[n / 2 - 1] + values[n / 2]) / 2.0
+    }
+
+    /** متوسط الحمل لأيام سابقة (بدون اليوم). null لو مفيش سجل كفاية. */
+    fun loadAverage(days: Int, today: String): Double? {
+        val values = history("load").filterKeys { it < today }.entries.sortedBy { it.key }.takeLast(days)
+        if (values.isEmpty()) return null
+        return values.map { it.value }.average()
+    }
+
+    // ---------------------------------------------------------- تفضيلات الصفحة
+
     fun savePrefs(json: String) {
         try {
             val o = JSONObject(json)
@@ -83,31 +142,11 @@ class TaqatiStore(context: Context) {
         return out.toString()
     }
 
-    fun lastScore(): Int = sp.getInt("w_score", -1)
-    fun lastTime(): Long = sp.getLong("w_time", 0L)
-    fun baselineScore(): Int = sp.getInt("w_base", -1)
-    fun baselineTime(): Long = sp.getLong("w_base_time", 0L)
-    fun dayKey(): String = sp.getString("w_day", "") ?: ""
-    fun liveRead(): Boolean = sp.getBoolean("w_live", false)
-
-    fun lastSyncTime(): Long = sp.getLong("last_sync", 0L)
-    fun lastSyncLive(): Boolean = sp.getBoolean("last_sync_live", false)
-
-    fun setLastSync(time: Long, live: Boolean) {
-        sp.edit().putLong("last_sync", time).putBoolean("last_sync_live", live).apply()
-    }
-
-    /** Stores a new reading. The first reading of an energy day becomes that day's baseline. */
-    fun recordSnapshot(score: Int, time: Long, day: String, live: Boolean) {
-        val e = sp.edit()
-        if (dayKey() != day || baselineScore() < 0) {
-            e.putInt("w_base", score).putLong("w_base_time", time)
-        }
-        e.putInt("w_score", score).putLong("w_time", time).putString("w_day", day).putBoolean("w_live", live)
-        e.apply()
-    }
-
     companion object {
-        val KEYS = arrayOf("sleep", "wake", "quality", "steps", "mins", "rpe", "nap", "cardio", "strength", "pain", "last")
+        val KEYS = arrayOf(
+            "sleep", "wake", "quality", "stress", "energy", "fatigue", "soreness",
+            "pain", "last", "kcal", "protein", "carbs", "fat", "water", "mealTime",
+            "steps", "weight"
+        )
     }
 }
