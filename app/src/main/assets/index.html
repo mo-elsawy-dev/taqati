@@ -192,12 +192,12 @@ const DEFAULT_ORDER=CARDS.map(function(c){return c.id});
 
 function inputs(){
   const o={};
-  MANUAL_KEYS.forEach(function(k){const el=$(k);o[k]=el?el.value:''});
+  MANUAL_KEYS.forEach(function(k){const el=$(k);o[k]=el&&!(el.type==='range'&&!el.dataset.set)?el.value:''});
   return o;
 }
 function fillInputs(obj){
   if(!obj)return;
-  MANUAL_KEYS.forEach(function(k){const el=$(k);if(el&&obj[k]!=null&&obj[k]!=='')el.value=obj[k]});
+  MANUAL_KEYS.forEach(function(k){const el=$(k);if(el&&obj[k]!=null&&obj[k]!==''){el.value=obj[k];el.dataset.set=1}});
   ['stress','energy','fatigue','soreness'].forEach(function(k){const v=$(k+'V');if(v)v.textContent=$(k).value});
 }
 
@@ -306,7 +306,7 @@ window.onNativeSync=function(r,msg,ok){
   if(r&&r.available!=null)render(r);
   $('syncNote').textContent=msg||'';
   const t=new Date();
-  setLastSync(String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),!!ok);
+  if(ok)setLastSync(String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),!!ok);
 };
 $('syncNow').onclick=function(){
   const b=$('syncNow');if(b.disabled)return;
@@ -336,7 +336,7 @@ function scheduleRecompute(){
   },250);
 }
 document.querySelectorAll('#cards input,#cards select').forEach(function(el){
-  el.addEventListener('input',scheduleRecompute);
+  el.addEventListener('input',function(){el.dataset.set=1});el.addEventListener('input',scheduleRecompute);
   el.addEventListener('change',scheduleRecompute);
 });
 
