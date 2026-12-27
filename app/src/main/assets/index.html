@@ -4,56 +4,99 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>طاقتي</title>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f2f3f7;--card:#fff;--ink:#17181c;--mute:#666a73;--acc:#1769e0;--on:#fff;--track:#e3e5ec;--good:#13875a;--mid:#a96b00;--low:#c6362f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#000;--card:#1b1c1f;--ink:#f3f3f5;--mute:#a4a7af;--acc:#6ea8ff;--on:#06142b;--track:#303238;--good:#4fd19b;--mid:#f0b349;--low:#ff7b72}}
-:root[data-theme=dark]{color-scheme:dark;--bg:#000;--card:#1b1c1f;--ink:#f3f3f5;--mute:#a4a7af;--acc:#6ea8ff;--on:#06142b;--track:#303238;--good:#4fd19b;--mid:#f0b349;--low:#ff7b72}
+:root{
+  --bg:#000;--card:#1b1c1f;--ink:#f3f3f5;--mute:#a4a7af;--track:#303238;
+  --good:#4fd19b;--mid:#f0b349;--low:#ff7b72;--acc:#6ea8ff;
+  --t-plan:#4fd19b;--t-scores:#a78bfa;--t-chart:#6ea8ff;--t-body:#ff8fa3;--t-food:#f0b349;--t-health:#4dd0c8;--t-sleep:#8f9bff;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 'IBM Plex Sans Arabic',system-ui,sans-serif}
-main{max-width:480px;margin:auto;padding:16px}
-header{text-align:center;padding:32px 0 20px}
-#score{font-size:88px;font-weight:700;line-height:1;color:var(--c)}
-#bar{height:14px;background:var(--track);border-radius:99px;margin:14px 24px;overflow:hidden}
-#fill{height:100%;background:var(--c);border-radius:99px}
-section{background:var(--card);border-radius:26px;padding:18px 20px;margin-bottom:12px}
-h2{font-size:17px;margin:0 0 8px}
-label{display:block;margin:12px 0 4px;color:var(--mute)}
-input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:0;border-radius:14px;padding:11px 14px}
-input[type=range]{padding:0;accent-color:var(--acc)}
-:focus-visible{outline:3px solid var(--acc)}
-.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
-button{width:100%;font:600 16px inherit;font-family:inherit;border:0;border-radius:99px;padding:14px;background:var(--acc);color:var(--on)}
-small{color:var(--mute)}
-#gear{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:30;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(120,125,140,.20);color:var(--ink);border:1px solid rgba(127,127,127,.18)}
-#gear:active{transform:scale(.94)}
-.card{position:relative;overflow:hidden;--tint:#6ea8ff;border:1px solid rgba(127,127,127,.16)}
-.card::before{content:'';position:absolute;inset:0;background:var(--tint);opacity:.10;pointer-events:none}
-.card::after{content:'';position:absolute;top:0;bottom:0;inset-inline-start:0;width:4px;background:var(--tint);opacity:.85;pointer-events:none}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:16px/1.6 system-ui,'Segoe UI',Roboto,'Noto Sans Arabic',sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:520px;margin:auto;padding:0 16px 40px}
+/* ---------- hero ---------- */
+header{text-align:center;padding:26px 0 10px}
+.hero-label{color:var(--mute);font-size:15px}
+#avail{font-size:92px;font-weight:700;line-height:1;margin:6px 0 2px;color:var(--c,var(--acc))}
+#availTag{font-size:13px;color:var(--mute)}
+#availBar{height:12px;background:var(--track);border-radius:99px;margin:14px 8px 8px;overflow:hidden}
+#availFill{height:100%;width:0;background:var(--c,var(--acc));border-radius:99px;transition:width .4s ease}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+.chip{font-size:12px;color:var(--mute);background:#1b1c1f;border:1px solid #2a2c31;border-radius:99px;padding:4px 10px}
+.chip b{color:var(--ink);font-weight:600}
+/* ---------- cards ---------- */
+.card{position:relative;overflow:hidden;background:var(--card);border-radius:24px;padding:16px 18px;margin:12px 0;border:1px solid rgba(127,127,127,.16);--tint:var(--acc)}
+.card::before{content:'';position:absolute;inset:0;background:var(--tint);opacity:.08;pointer-events:none}
+.card::after{content:'';position:absolute;top:0;bottom:0;inset-inline-start:0;width:4px;background:var(--tint);opacity:.9;pointer-events:none}
 .card>*{position:relative;z-index:1}
-.card h2{color:var(--tint)}
-[data-card=plan]{--tint:#4fd19b}
-[data-card=sleep]{--tint:#a78bfa}
-[data-card=hc]{--tint:#6ea8ff}
-[data-card=day]{--tint:#f0b349}
-[data-card=body]{--tint:#ff8fa3}
-.handle{position:absolute;top:6px;inset-inline-end:6px;z-index:2;width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--tint);font-size:20px;line-height:1;opacity:.8;cursor:grab;touch-action:none}
+.card h2{font-size:16px;margin:0 0 10px;color:var(--tint);font-weight:600}
+[data-card=plan]{--tint:var(--t-plan)}
+[data-card=scores]{--tint:var(--t-scores)}
+[data-card=chart]{--tint:var(--t-chart)}
+[data-card=body]{--tint:var(--t-body)}
+[data-card=food]{--tint:var(--t-food)}
+[data-card=health]{--tint:var(--t-health)}
+[data-card=sleep]{--tint:var(--t-sleep)}
+.handle{position:absolute;top:6px;inset-inline-end:6px;z-index:2;width:38px;height:38px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--tint);font-size:19px;line-height:1;opacity:.75;cursor:grab;touch-action:none}
 .handle:active{background:rgba(127,127,127,.18)}
-.card.dragging{z-index:60;transform:scale(1.02);box-shadow:0 18px 44px rgba(0,0,0,.45);border-color:var(--tint);margin:0}
-.spacer{border-radius:26px;border:2px dashed rgba(127,127,127,.40);margin-bottom:12px;background:transparent}
-#scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}
-#sheet{position:fixed;inset-inline:0;bottom:0;z-index:50;background:var(--card);border-radius:26px 26px 0 0;padding:18px 20px calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(112%);transition:transform .25s ease;max-height:84vh;overflow:auto;box-shadow:0 -12px 40px rgba(0,0,0,.45)}
+.card.dragging{z-index:60;transform:scale(1.02);box-shadow:0 18px 44px rgba(0,0,0,.55);margin:0}
+.spacer{border-radius:24px;border:2px dashed rgba(127,127,127,.4);margin:12px 0}
+/* ---------- score rows ---------- */
+.srow{display:flex;align-items:center;gap:10px;margin:12px 0}
+.sname{flex:1;min-width:0;font-size:15px}
+.sval{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;min-width:44px;text-align:end}
+.sbar{display:block;flex:2;height:8px;background:var(--track);border-radius:99px;overflow:hidden;direction:rtl}
+.sfill{display:block;height:100%;width:0;border-radius:99px;transition:width .4s ease}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--mute);font-size:13px;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:'▾ ';display:inline-block;transition:transform .2s}
+details[open] summary::before{transform:rotate(0)}
+.part{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--mute);padding:5px 0;border-top:1px solid rgba(127,127,127,.14)}
+.part .pv{margin-inline-start:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+.src{font-size:11px;border-radius:6px;padding:1px 6px;border:1px solid rgba(127,127,127,.3)}
+.src.measured{color:var(--good);border-color:rgba(79,209,155,.4)}
+.src.manual{color:var(--mid);border-color:rgba(240,179,73,.4)}
+.src.estimate{color:var(--acc);border-color:rgba(110,168,255,.4)}
+.src.none{color:var(--low);border-color:rgba(255,123,114,.4)}
+/* ---------- recommendation ---------- */
+#rec{font-size:20px;font-weight:700;color:var(--ink);margin:2px 0 6px;text-align:start;line-height:1.4}
+#why{color:var(--mute);font-size:14px;margin:0}
+/* ---------- chart ---------- */
+#chart{width:100%;height:130px;display:block;margin:4px 0 2px}
+.xlabels{display:flex;justify-content:space-between;color:var(--mute);font-size:11px;direction:ltr}
+.formula{font-size:13px;color:var(--mute);margin-top:12px;border-top:1px solid rgba(127,127,127,.16);padding-top:10px;line-height:1.7}
+.formula b{color:var(--ink);font-weight:600}
+/* ---------- inputs ---------- */
+label{display:block;margin:10px 0 4px;color:var(--mute);font-size:13px}
+input,select{width:100%;font:inherit;color:var(--ink);background:#111214;border:1px solid #2a2c31;border-radius:14px;padding:10px 12px}
+input[type=range]{padding:0;accent-color:var(--acc);border:0;background:transparent}
+input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+small{color:var(--mute);font-size:12px}
+button{font:inherit;font-family:inherit}
+.ghost{width:100%;border:0;border-radius:99px;padding:12px;background:rgba(127,127,127,.18);color:var(--ink);margin-top:10px}
+#gear{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:30;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(120,125,140,.22);color:var(--ink);border:1px solid rgba(127,127,127,.2)}
+#gear:active{transform:scale(.94)}
+/* ---------- sheet ---------- */
+#scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s}
+#sheet{position:fixed;inset-inline:0;bottom:0;z-index:50;background:var(--card);border-radius:26px 26px 0 0;padding:18px 20px calc(26px + env(safe-area-inset-bottom,0px));transform:translateY(112%);transition:transform .25s ease;max-height:86vh;overflow:auto;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
 body[data-sheet=open] #scrim{opacity:1;pointer-events:auto}
 body[data-sheet=open] #sheet{transform:translateY(0)}
-.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
-.sheet-head h2{margin:0}
-#closeSheet{width:38px;height:38px;padding:0;border-radius:50%;background:rgba(127,127,127,.18);color:var(--ink);font-size:16px}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.sheet-head h2{margin:0;font-size:18px;color:var(--ink)}
+#closeSheet{width:38px;height:38px;padding:0;border:0;border-radius:50%;background:rgba(127,127,127,.18);color:var(--ink);font-size:16px}
 .setting{padding:14px 0;border-top:1px solid rgba(127,127,127,.18)}
 .setting-title{font-weight:600;margin-bottom:8px}
-.muted{color:var(--mute);font-size:14px}
-.ghost{background:rgba(127,127,127,.18);color:var(--ink);margin-top:10px}
-#syncNote{color:var(--mute);font-size:14px;min-height:20px;margin-top:8px}
-#hc{white-space:pre-line}
+#syncNow{width:100%;border:0;border-radius:99px;padding:14px;background:var(--acc);color:#06142b;font-weight:700;font-size:16px}
+#syncNow:disabled{opacity:.6}
+#lastSync{color:var(--mute);font-size:14px;margin-top:8px}
+#syncNote{color:var(--mute);font-size:13px;min-height:18px;margin-top:6px}
+#hc{white-space:pre-line;font-size:14px;color:var(--mute);margin:0}
+.miss{color:var(--low);font-size:13px;margin-top:8px}
 </style>
 </head>
 <body>
@@ -62,106 +105,237 @@ body[data-sheet=open] #sheet{transform:translateY(0)}
 </button>
 <main>
 <header>
-<div>طاقتك الآن</div>
-<div id="score">--</div>
-<div id="bar"><div id="fill"></div></div>
-<div id="state"></div>
+  <div class="hero-label">الطاقة المتاحة الآن</div>
+  <div id="avail">--</div>
+  <div id="availTag">تقدير من عدة مؤشرات، مش قياس مباشر لطاقة الجسم</div>
+  <div id="availBar"><div id="availFill"></div></div>
+  <div class="chips" id="chips"></div>
 </header>
-<div id="cards">
-<section class="card" data-card="plan">
-<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button>
-<h2>التمرين المرشح</h2><strong id="plan"></strong><div id="why"></div>
-</section>
-<section class="card" data-card="sleep">
-<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button>
-<h2>ليلة أمس</h2>
-<div class="row">
-<div><label for="sleep">ساعات النوم</label><input id="sleep" type="number" inputmode="decimal" min="0" max="14" step="0.1" value="7"></div>
-<div><label for="wake">وقت الاستيقاظ</label><input id="wake" type="time" value="07:00"></div>
-</div>
-<label for="quality">جودة النوم</label><select id="quality"><option value="15">جيدة</option><option value="8" selected>متوسطة</option><option value="0">سيئة أو متقطعة</option></select>
-</section>
-<section class="card" data-card="hc">
-<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button>
-<h2>من Samsung Health</h2><div id="hc">لم تتم المزامنة بعد</div>
-</section>
-<section class="card" data-card="day">
-<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button>
-<h2>يومك حتى الآن</h2>
-<div class="row"><div><label for="nap">قيلولة (دقيقة)</label><input id="nap" type="number" min="0" value="0"></div>
-<div><label for="cardio">كارديو (دقيقة)</label><input id="cardio" type="number" min="0" value="0"></div>
-<div><label for="strength">مقاومة (دقيقة)</label><input id="strength" type="number" min="0" value="0"></div></div>
-<label for="steps">عدد الخطوات (من Samsung Health)</label><input id="steps" type="number" inputmode="numeric" min="0" step="1" value="3000">
-<label for="mins">مجهود آخر (عمل بدني، بالدقائق)</label><input id="mins" type="number" inputmode="numeric" min="0" step="1" value="0">
-<label for="rpe">شدة المجهود: <b id="rv"></b> من 10</label><input id="rpe" type="range" min="1" max="10" value="4">
-</section>
-<section class="card" data-card="body">
-<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button>
-<h2>جسمك اليوم</h2>
-<label for="pain">ألم أو إرهاق</label><select id="pain"><option value="none">لا يوجد</option><option value="upper">عضلات الجزء العلوي مرهقة</option><option value="lower">عضلات الرجل مرهقة</option><option value="joint">ألم حاد أو في المفاصل</option></select>
-<label for="last">آخر تمرين قوة</label><select id="last"><option value="none">لم أتمرن منذ أكثر من أسبوعين</option><option value="upper">علوي</option><option value="lower" selected>سفلي</option></select>
-</section>
-</div>
-<button id="reset">ابدأ يومًا جديدًا</button>
-<p><small>الأرقام تقدير تقريبي وليست قياسًا طبيًا. أوقف التمرين واستشر طبيبًا عند ألم في الصدر أو دوخة أو ألم مستمر.</small></p>
+<div id="cards"></div>
+<p><small>الأرقام تقديرات مبنية على مؤشرات متعددة وليست قياسًا طبيًا لطاقة الجسم. أوقف التمرين واستشر طبيبًا عند ألم في الصدر أو دوخة أو ألم مستمر.</small></p>
 </main>
-
 <div id="scrim"></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-label="الإعدادات" aria-hidden="true">
-<div class="sheet-head"><h2>الإعدادات</h2><button id="closeSheet" aria-label="إغلاق">✕</button></div>
-<div class="setting">
-<div class="setting-title">مزامنة Samsung Health</div>
-<button id="syncNow">مزامنة الآن</button>
-<div class="muted" id="lastSync" style="margin-top:8px">لم تتم المزامنة بعد</div>
-<div id="syncNote"></div>
-<div class="muted">مزامنة تلقائية كل 15 دقيقة في الخلفية. آخر قراءة تظهر في الويدجيت.</div>
+  <div class="sheet-head"><h2>الإعدادات</h2><button id="closeSheet" aria-label="إغلاق">✕</button></div>
+  <div class="setting">
+    <div class="setting-title">مزامنة Samsung Health</div>
+    <button id="syncNow">مزامنة الآن</button>
+    <div id="lastSync">لم تتم المزامنة بعد</div>
+    <div id="syncNote"></div>
+    <small>مزامنة تلقائية كل 15 دقيقة في الخلفية. لو البطارية مقيّدة ممكن تتأخر — خلي التطبيق Unrestricted من إعدادات أندرويد.</small>
+  </div>
+  <div class="setting">
+    <div class="setting-title">ترتيب الكروت</div>
+    <small>اضغط مطوّل على مقبض الكارت ⠿ واسحبه لأعلى أو لأسفل.</small>
+    <button id="resetOrder" class="ghost">إعادة الترتيب الافتراضي</button>
+  </div>
+  <div class="setting">
+    <div class="setting-title">إيه اللي بيتم قياسه فعلًا</div>
+    <small>النوم والخطوات والمسافة والسعرات والتمارين ونبض الراحة و HRV والتغذية والترطيب بتتقرأ من Health Connect لما Samsung Health بيكتبها. الإجهاد ما لوش نوع بيانات في Health Connect، فبيدخل يدوي. التغذية والترطيب كمان فيهم إدخال يدوي لو مفيش تطبيق بيكتبهم.</small>
+  </div>
+  <small>الإصدار 3.0</small>
 </div>
-<div class="setting">
-<div class="setting-title">ترتيب الكروت</div>
-<div class="muted">اضغط مطوّل على مقبض الكارت ⠿ ثم اسحبه لأعلى أو لأسفل.</div>
-<button id="resetOrder" class="ghost">إعادة الترتيب الافتراضي</button>
-</div>
-<div class="muted">الإصدار 2.3</div>
-</div>
-
 <script>
-const ids=['sleep','wake','quality','steps','mins','rpe','nap','cardio','strength','pain','last'],$=i=>document.getElementById(i);
-const defaults={};ids.forEach(i=>defaults[i]=$(i).value);
-try{const s=JSON.parse(localStorage.getItem('energy')||'{}');ids.forEach(i=>{if(s[i]!=null)$(i).value=s[i]})}catch(e){}
-function num(i,max){return Math.min(max,Math.max(0,+$(i).value||0))}
-function update(){
-const h=num('sleep',14),now=new Date(),[wh,wm]=($('wake').value||'07:00').split(':').map(Number);
-const awake=((now.getHours()+now.getMinutes()/60)-(wh+wm/60)+24)%24;
-const start=Math.min(h/8,1)*85+ +$('quality').value;
-const e=Math.round(Math.max(0,Math.min(100,start-awake*1.8-num('steps',60000)/1000*1.5+Math.min(num('nap',600),90)/9-(num('mins',900)+num('cardio',900)+num('strength',900))/60*num('rpe',10)*1.3)));
-$('rv').textContent=$('rpe').value;
-$('score').textContent=e;$('fill').style.width=e+'%';
-document.documentElement.style.setProperty('--c',e>=65?'var(--good)':e>=40?'var(--mid)':'var(--low)');
-$('state').textContent=e>=65?'طاقة جيدة':e>=40?'طاقة متوسطة':'طاقة منخفضة';
-const pain=$('pain').value,last=$('last').value;
-let part=last==='upper'?'lower':'upper';
-if(pain===part)part=part==='upper'?'lower':'upper';
-const names={upper:'الجزء العلوي: ضغط صدر، سحب ظهر، ضغط كتف',lower:'الجزء السفلي: سكوات، رفعة رومانية، طعنات'};
-let p,w;
-if(pain==='joint'){p='راحة من التمرين';w='الألم الحاد أو ألم المفاصل لا يُتمرَّن عليه. إذا استمر أو صاحبه تورم فراجع طبيبًا.'}
-else if(h<5||e<30){p='راحة أو مشي خفيف 15–20 دقيقة وإطالة';w=h<5?'نومك أقل من 5 ساعات، وهذا يضعف التركيز والتحكم في الأوزان.':'طاقتك منخفضة، والتعافي أولى اليوم.'}
-else if(last==='none'){p='تمرين كامل للجسم خفيف، 30 دقيقة';w='بعد الانقطاع: مجموعتان لكل تمرين، واترك 3–4 تكرارات في الاحتياط.'}
-else if(h<6||e<55){p='تمرين خفيف: '+names[part];w='وزن أقل بحوالي 30%، مجموعتان، بدون الوصول للفشل.'}
-else if(pain===(last==='upper'?'lower':'upper')){p='تمرين متوسط: '+names[part];w='العضلة التالية مرهقة، فاختر وزنًا متوسطًا واترك 3 تكرارات في الاحتياط.'}
-else{p=names[part];w='3–4 مجموعات، 6–12 تكرارًا، واترك 1–2 في الاحتياط.'}
-if(pain!=='joint'&&num('strength',900)>=20){p='تعافٍ: مشي خفيف وإطالة';w='سجلت تمرين مقاومة اليوم، فلا داعي لجلسة ثانية.'}
-else if(pain!=='joint'&&num('cardio',900)>=45&&p.includes(names.lower)){p=names.upper;w='عملت كارديو طويلًا اليوم، فالأفضل إراحة الرجلين.'}
-if(pain!=='joint')w+=' ابدأ بإحماء 5–10 دقائق.';
-$('plan').textContent=p;$('why').textContent=w;
-try{localStorage.setItem('energy',JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).value]))))}catch(e){}
-try{if(window.TaqatiNative)TaqatiNative.save(JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).value]))))}catch(e){}
-}
-document.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',update));
-$('reset').onclick=()=>{['steps','mins','nap','cardio','strength'].forEach(i=>$(i).value=0);$('pain').value=defaults.pain;update();scrollTo(0,0)};
+/* ================= الإدخال اليدوي ================= */
+const MANUAL_KEYS=['sleep','wake','quality','stress','energy','fatigue','soreness','pain','last',
+  'kcal','protein','carbs','fat','water','mealTime','steps','weight'];
+const $=i=>document.getElementById(i);
 
-/* card order */
-const DEFAULT_ORDER=['plan','sleep','hc','day','body'];
+const CARDS=[
+{id:'plan',tint:'var(--t-plan)',title:'تمرين النهارده',html:
+ '<div id="rec">—</div><p id="why">محتاج مزامنة أو إدخال بياناتك الأول.</p>'},
+{id:'scores',tint:'var(--t-scores)',title:'المؤشرات',html:
+ '<div class="srow"><span class="sname">التعافي</span><span class="sbar"><span class="sfill" id="bar-recovery"></span></span><span class="sval" id="v-recovery">--</span></div>'+
+ '<div class="srow"><span class="sname">الوقود الغذائي</span><span class="sbar"><span class="sfill" id="bar-fuel"></span></span><span class="sval" id="v-fuel">--</span></div>'+
+ '<div class="srow"><span class="sname">الحمل البدني</span><span class="sbar"><span class="sfill" id="bar-load"></span></span><span class="sval" id="v-load">--</span></div>'+
+ '<div class="srow"><span class="sname">المؤشر العام</span><span class="sbar"><span class="sfill" id="bar-overall"></span></span><span class="sval" id="v-overall">--</span></div>'+
+ '<details><summary>إزاي اتحسب كل مؤشر</summary><div id="parts"></div></details>'},
+{id:'chart',tint:'var(--t-chart)',title:'الطاقة خلال اليوم',html:
+ '<svg id="chart" viewBox="0 0 320 130" preserveAspectRatio="none" aria-label="تغير الطاقة خلال اليوم"></svg>'+
+ '<div class="xlabels" id="xlab"></div>'+
+ '<div class="formula" id="formula"></div>'},
+{id:'body',tint:'var(--t-body)',title:'إحساسك النهارده (يدوي)',html:
+ '<div class="grid2">'+
+ '<div><label for="stress">الإجهاد النفسي: <b id="stressV">—</b>/10</label><input id="stress" type="range" min="1" max="10" value="5"></div>'+
+ '<div><label for="energy">إحساسك بالطاقة: <b id="energyV">—</b>/10</label><input id="energy" type="range" min="1" max="10" value="5"></div>'+
+ '</div><div class="grid2">'+
+ '<div><label for="fatigue">التعب: <b id="fatigueV">—</b>/10</label><input id="fatigue" type="range" min="1" max="10" value="5"></div>'+
+ '<div><label for="soreness">آلام العضلات: <b id="sorenessV">—</b>/10</label><input id="soreness" type="range" min="1" max="10" value="3"></div>'+
+ '</div>'+
+ '<label for="pain">ألم أو إرهاق</label><select id="pain"><option value="none">لا يوجد</option><option value="upper">عضلات الجزء العلوي مرهقة</option><option value="lower">عضلات الرجل مرهقة</option><option value="joint">ألم حاد أو في المفاصل</option></select>'+
+ '<label for="last">آخر تمرين قوة</label><select id="last"><option value="none">لم أتمرن منذ أكثر من أسبوعين</option><option value="upper">علوي</option><option value="lower">سفلي</option></select>'},
+{id:'food',tint:'var(--t-food)',title:'الوقود الغذائي (يدوي)',html:
+ '<div class="grid2"><div><label for="kcal">سعرات متناولة</label><input id="kcal" type="number" inputmode="numeric" min="0" step="10" placeholder="—"></div>'+
+ '<div><label for="mealTime">آخر وجبة (الساعة)</label><input id="mealTime" type="time"></div></div>'+
+ '<div class="grid3"><div><label for="protein">بروتين (جم)</label><input id="protein" type="number" min="0" step="5" placeholder="—"></div>'+
+ '<div><label for="carbs">كارب (جم)</label><input id="carbs" type="number" min="0" step="5" placeholder="—"></div>'+
+ '<div><label for="fat">دهون (جم)</label><input id="fat" type="number" min="0" step="5" placeholder="—"></div></div>'+
+ '<div class="grid2"><div><label for="water">مياه (لتر)</label><input id="water" type="number" min="0" step="0.1" placeholder="—"></div>'+
+ '<div><label for="weight">وزنك (كجم)</label><input id="weight" type="number" min="30" max="200" step="0.1" placeholder="—"></div></div>'},
+{id:'sleep',tint:'var(--t-sleep)',title:'النوم',html:
+ '<div class="grid2"><div><label for="sleep">ساعات النوم</label><input id="sleep" type="number" inputmode="decimal" min="0" max="16" step="0.1" placeholder="غير متاح"></div>'+
+ '<div><label for="wake">وقت الاستيقاظ</label><input id="wake" type="time" value="07:00"></div></div>'+
+ '<label for="quality">جودة النوم (يدوي لو مفيش مراحل نوم)</label><select id="quality"><option value="">غير محدد</option><option value="9">ممتازة</option><option value="7">جيدة</option><option value="5">متوسطة</option><option value="3">سيئة</option><option value="1">متقطعة</option></select>'+
+ '<label for="steps">خطوات (يدوي لو Health Connect مش بيمدّ)</label><input id="steps" type="number" inputmode="numeric" min="0" step="100" placeholder="غير متاح">'},
+{id:'health',tint:'var(--t-health)',title:'اللي جاي من Samsung Health',html:
+ '<p id="hc">لم تتم المزامنة بعد</p><div class="miss" id="miss"></div>'}
+];
+
 const cardsEl=$('cards');
+CARDS.forEach(function(c){
+  const s=document.createElement('section');
+  s.className='card';s.dataset.card=c.id;s.style.setProperty('--tint',c.tint);
+  s.innerHTML='<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button><h2>'+c.title+'</h2>'+c.html;
+  cardsEl.appendChild(s);
+});
+const DEFAULT_ORDER=CARDS.map(function(c){return c.id});
+
+function inputs(){
+  const o={};
+  MANUAL_KEYS.forEach(function(k){const el=$(k);o[k]=el?el.value:''});
+  return o;
+}
+function fillInputs(obj){
+  if(!obj)return;
+  MANUAL_KEYS.forEach(function(k){const el=$(k);if(el&&obj[k]!=null&&obj[k]!=='')el.value=obj[k]});
+  ['stress','energy','fatigue','soreness'].forEach(function(k){const v=$(k+'V');if(v)v.textContent=$(k).value});
+}
+
+/* ================= العرض ================= */
+function tone(v){return v>=65?'var(--good)':v>=40?'var(--mid)':'var(--low)'}
+function srcLabel(s){return s==='measured'?'مقاس':s==='manual'?'يدوي':s==='estimate'?'تقدير':'ناقص'}
+const CLASS_AR={none:'حركة قليلة',light:'خفيف',moderate:'متوسط',vigorous:'شديد',unknown:'غير معروف'};
+
+function setScore(key,v,neutral){
+  const val=$('v-'+key),bar=$('bar-'+key);
+  if(!val||!bar)return;
+  if(v==null||v<0){val.textContent='غير متاح';val.style.color='var(--mute)';bar.style.width='0';return}
+  val.textContent=v;
+  val.style.color=neutral?'var(--ink)':tone(v);
+  bar.style.width=v+'%';
+  bar.style.background=neutral?'var(--t-scores)':tone(v);
+}
+
+function drawChart(r){
+  const svg=$('chart');if(!svg||!r.chart||r.chart.length<2)return;
+  const W=320,H=130,pad=8,n=r.chart.length;
+  const pts=r.chart.map(function(v,i){
+    return [pad+(W-2*pad)*i/(n-1), H-pad-(H-2*pad)*Math.max(0,Math.min(100,v))/100];
+  });
+  const line=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ');
+  const area=line+' L'+pts[n-1][0].toFixed(1)+' '+(H-pad)+' L'+pts[0][0].toFixed(1)+' '+(H-pad)+' Z';
+  svg.innerHTML='<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#6ea8ff" stop-opacity=".45"/><stop offset="1" stop-color="#6ea8ff" stop-opacity="0"/></linearGradient></defs>'+
+    '<path d="'+area+'" fill="url(#g1)"/>'+
+    [25,50,75].map(function(g){var y=(H-pad-(H-2*pad)*g/100).toFixed(1);return '<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="#303238" stroke-width="0.7"/>'}).join('')+
+    '<path d="'+line+'" fill="none" stroke="#6ea8ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<circle cx="'+pts[0][0].toFixed(1)+'" cy="'+pts[0][1].toFixed(1)+'" r="3" fill="#4fd19b"/>'+
+    '<circle cx="'+pts[n-1][0].toFixed(1)+'" cy="'+pts[n-1][1].toFixed(1)+'" r="3.5" fill="#6ea8ff"/>';
+  let lab='';
+  for(let i=0;i<n;i+=4){lab+='<span>'+String((r.chartStartHour+i)%24).padStart(2,'0')+':00</span>'}
+  $('xlab').innerHTML=lab;
+}
+
+function render(r){
+  if(!r||r.available==null)return;
+  const a=r.available;
+  $('avail').textContent=a;
+  document.documentElement.style.setProperty('--c',tone(a));
+  $('availFill').style.width=a+'%';
+  $('availTag').textContent=a>=65?'طاقة جيدة للنهارده':a>=40?'طاقة متوسطة':'طاقة منخفضة — اسمع جسمك';
+  const chips=[];
+  if(r.recovery>=0)chips.push('التعافي <b>'+r.recovery+'</b>');
+  if(r.fuel>=0)chips.push('الوقود <b>'+r.fuel+'</b>');
+  if(r.load>=0)chips.push('الحمل <b>'+r.load+'</b>');
+  chips.push('الثقة <b>'+r.confidence+'%</b>');
+  $('chips').innerHTML=chips.map(function(c){return '<span class="chip">'+c+'</span>'}).join('');
+  $('rec').textContent=r.rec||'—';
+  $('why').textContent=r.why||'';
+  setScore('recovery',r.recovery,false);
+  setScore('fuel',r.fuel,false);
+  setScore('load',r.load,true);
+  setScore('overall',r.overall,false);
+
+  const groups={sleep:'النوم',recovery:'التعافي',fuel:'الوقود',overall:'المؤشر العام'};
+  let h='';
+  Object.keys(groups).forEach(function(g){
+    const list=(r.parts||[]).filter(function(p){return p.k.indexOf(g+'_')===0});
+    if(!list.length)return;
+    h+='<div style="margin:10px 0 2px;color:var(--ink);font-size:13px;font-weight:600">'+groups[g]+'</div>';
+    list.forEach(function(p){
+      h+='<div class="part"><span>'+p.l+'</span><span class="src '+p.s+'">'+srcLabel(p.s)+'</span>'+
+         '<span class="pv">'+(p.v<0?'—':p.v)+'</span></div>';
+    });
+  });
+  $('parts').innerHTML=h||'<div class="part">مفيش بيانات كفاية لسه</div>';
+
+  drawChart(r);
+  $('formula').innerHTML='<b>المؤشر العام</b> = 0.40×التعافي + 0.25×الوقود + 0.20×الطاقة المتاحة + 0.15×(100−الحمل). '+
+    'الأوزان بتتوزّع على المتاح بس. النوم عامل أساسي في التعافي، والتعافي عامل واحد من الطاقة المتاحة — قلة النوم مش صفر طاقة.';
+
+  const rows=[];
+  if(r.sleepHours!=null)rows.push('النوم: '+r.sleepHours+' ساعة');
+  if(r.hrv!=null)rows.push('HRV: '+Math.round(r.hrv)+' ms'+(r.hrvBaseline!=null?' · خط أساسك '+Math.round(r.hrvBaseline)+' ms':' · لسه مفيش خط أساس (محتاج 3 أيام)'));
+  if(r.rhr!=null)rows.push('نبض الراحة: '+Math.round(r.rhr)+(r.rhrBaseline!=null?' · خط أساسك '+Math.round(r.rhrBaseline):''));
+  if(r.steps!=null)rows.push('الخطوات: '+Math.round(r.steps));
+  if(r.distanceKm!=null)rows.push('المسافة: '+(Math.round(r.distanceKm*10)/10)+' كم');
+  if(r.kcalOut!=null)rows.push('سعرات محروقة: '+Math.round(r.kcalOut));
+  if(r.kcalIn!=null)rows.push('سعرات متناولة: '+Math.round(r.kcalIn));
+  if(r.proteinG!=null)rows.push('بروتين: '+Math.round(r.proteinG)+' جم');
+  if(r.waterL!=null)rows.push('مياه: '+(Math.round(r.waterL*10)/10)+' لتر');
+  rows.push('الحمل المتراكم: '+r.loadPoints+' نقطة ('+(CLASS_AR[r.activityClass]||r.activityClass)+')');
+  $('hc').textContent=rows.join('\n');
+  $('miss').textContent=(r.missingKeys&&r.missingKeys.length)?('ناقص: '+r.missingKeys.join(' · ')):'';
+
+  $('formula').dataset.conf='مقاس '+r.measured+'% · يدوي '+r.manual+'% · تقدير '+r.estimate+'% · ناقص '+r.missing+'%';
+}
+
+/* ================= المزامنة ================= */
+let syncTimer=null;
+function setLastSync(text,live){
+  $('lastSync').textContent=text?('آخر مزامنة: '+text+(live?' · مباشرة من Samsung Health':' · قراءة محفوظة')):'لم تتم المزامنة بعد';
+}
+window.onNativeSync=function(r,msg,ok){
+  clearTimeout(syncTimer);
+  const b=$('syncNow');b.disabled=false;b.textContent='مزامنة الآن';
+  if(r&&r.available!=null)render(r);
+  $('syncNote').textContent=msg||'';
+  const t=new Date();
+  setLastSync(String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0'),!!ok);
+};
+$('syncNow').onclick=function(){
+  const b=$('syncNow');if(b.disabled)return;
+  b.disabled=true;b.textContent='جارٍ المزامنة…';$('syncNote').textContent='';
+  let sent=false;
+  try{if(window.TaqatiNative&&TaqatiNative.syncNow){TaqatiNative.syncNow();sent=true}}catch(e){}
+  if(!sent){b.disabled=false;b.textContent='مزامنة الآن';$('syncNote').textContent='المزامنة بتشتغل جوه التطبيق بس';return}
+  syncTimer=setTimeout(function(){if(b.disabled){b.disabled=false;b.textContent='مزامنة الآن';$('syncNote').textContent='مفيش إجابة من Health Connect'}},25000);
+};
+
+/* ================= إعادة الحساب بعد أي إدخال ================= */
+let recTimer=null;
+function scheduleRecompute(){
+  ['stress','energy','fatigue','soreness'].forEach(function(k){
+    const v=$(k+'V');if(v&&$(k))v.textContent=$(k).value;
+  });
+  clearTimeout(recTimer);
+  recTimer=setTimeout(function(){
+    const data=inputs();
+    try{localStorage.setItem('energy',JSON.stringify(data))}catch(e){}
+    if(window.TaqatiNative&&TaqatiNative.compute){
+      try{
+        const r=JSON.parse(TaqatiNative.compute(JSON.stringify(data))||'{}');
+        if(r.available!=null)render(r);
+      }catch(e){}
+    }
+  },250);
+}
+document.querySelectorAll('#cards input,#cards select').forEach(function(el){
+  el.addEventListener('input',scheduleRecompute);
+  el.addEventListener('change',scheduleRecompute);
+});
+
+/* ================= ترتيب الكروت بالسحب ================= */
 function cards(){return [].slice.call(cardsEl.querySelectorAll('.card'))}
 function applyOrder(list){
   if(!list||!list.length)return;
@@ -178,8 +352,6 @@ function saveOrder(){
   try{localStorage.setItem('order',JSON.stringify(order))}catch(e){}
   try{if(window.TaqatiNative&&TaqatiNative.savePrefs)TaqatiNative.savePrefs(JSON.stringify({p_order:order.join(',')}))}catch(e){}
 }
-
-/* long-press drag */
 let dragState=null;
 function startDrag(card,ev){
   const rect=card.getBoundingClientRect();
@@ -211,11 +383,8 @@ function onDragMove(e){
     const r=others[i].getBoundingClientRect();
     if(e.clientY<r.top+r.height/2){target=others[i];break}
   }
-  if(target){
-    if(spacer.nextElementSibling!==target)cardsEl.insertBefore(spacer,target);
-  }else if(spacer!==cardsEl.lastElementChild){
-    cardsEl.appendChild(spacer);
-  }
+  if(target){if(spacer.nextElementSibling!==target)cardsEl.insertBefore(spacer,target)}
+  else if(spacer!==cardsEl.lastElementChild)cardsEl.appendChild(spacer);
 }
 function endDrag(){
   if(!dragState)return;
@@ -244,16 +413,14 @@ cards().forEach(function(card){
       window.removeEventListener('pointerup',off,true);
       window.removeEventListener('pointercancel',off,true);
     }
-    function onEarlyMove(e2){
-      if(timer&&Math.abs(e2.clientY-startY)>14){off()}
-    }
+    function onEarlyMove(e2){if(timer&&Math.abs(e2.clientY-startY)>14)off()}
     window.addEventListener('pointermove',onEarlyMove,true);
     window.addEventListener('pointerup',off,true);
     window.addEventListener('pointercancel',off,true);
   });
 });
 
-/* settings sheet */
+/* ================= الإعدادات ================= */
 function openSheet(){document.body.setAttribute('data-sheet','open');$('sheet').setAttribute('aria-hidden','false')}
 function closeSheet(){document.body.removeAttribute('data-sheet');$('sheet').setAttribute('aria-hidden','true')}
 $('gear').onclick=openSheet;
@@ -261,44 +428,32 @@ $('closeSheet').onclick=closeSheet;
 $('scrim').onclick=closeSheet;
 $('resetOrder').onclick=function(){applyOrder(DEFAULT_ORDER);saveOrder()};
 
-/* manual sync */
-let syncTimer=null;
-function setLastSync(text,live){
-  $('lastSync').textContent=text?('آخر مزامنة: '+text+(live?' · مباشرة من Samsung Health':' · قراءة محفوظة')):'لم تتم المزامنة بعد';
-}
-function finishSync(r){
-  clearTimeout(syncTimer);
-  const b=$('syncNow');
-  b.disabled=false;b.textContent='مزامنة الآن';
-  if(r&&r.time)setLastSync(r.time,!!r.live);
-  $('syncNote').textContent=(r&&r.message)||'';
-}
-window.onNativeSync=finishSync;
-$('syncNow').onclick=function(){
-  const b=$('syncNow');
-  if(b.disabled)return;
-  b.disabled=true;b.textContent='جارٍ المزامنة…';$('syncNote').textContent='';
-  let sent=false;
-  try{if(window.TaqatiNative&&TaqatiNative.syncNow){TaqatiNative.syncNow();sent=true}}catch(e){}
-  if(!sent){finishSync({ok:false,message:'المزامنة تعمل داخل التطبيق فقط'});return}
-  syncTimer=setTimeout(function(){if(b.disabled)finishSync({ok:false,message:'لم تصل إجابة من Health Connect'})},20000);
-};
-
-/* restore saved order and last sync */
-(function(){
-  let order=null;
+/* ================= التشغيل ================= */
+(function init(){
+  let order=null,st=null;
   try{order=JSON.parse(localStorage.getItem('order')||'null')}catch(e){}
   try{
-    if(window.TaqatiNative&&TaqatiNative.prefs){
-      const p=JSON.parse(TaqatiNative.prefs()||'{}');
-      if(p.order)order=p.order.split(',');
-      if(p.last_sync_text)setLastSync(p.last_sync_text,!!p.last_sync_live);
+    const saved=localStorage.getItem('energy');
+    if(saved)fillInputs(JSON.parse(saved));
+  }catch(e){}
+  try{
+    if(window.TaqatiNative&&TaqatiNative.state){
+      st=JSON.parse(TaqatiNative.state()||'{}');
+      fillInputs(st.manual||{});
+      if(st.prefs){
+        if(st.prefs.order)order=st.prefs.order.split(',');
+        if(st.prefs.last_sync_text)setLastSync(st.prefs.last_sync_text,!!st.prefs.last_sync_live);
+      }
+      if(st.result){
+        try{render(JSON.parse(st.result))}catch(e){}
+      }
     }
   }catch(e){}
+  if(!st&&window.__PREVIEW_RESULT__)render(window.__PREVIEW_RESULT__);
+  ['stress','energy','fatigue','soreness'].forEach(function(k){const v=$(k+'V');if(v&&$(k))v.textContent=$(k).value});
   applyOrder(order&&order.length?order:DEFAULT_ORDER);
 })();
-
-setInterval(update,60000);update();
+setInterval(scheduleRecompute,60000);
 </script>
 </body>
 </html>
