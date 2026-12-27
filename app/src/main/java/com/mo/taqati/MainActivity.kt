@@ -156,6 +156,6 @@ class MainActivity : ComponentActivity() {
             return
         }
         EnergyWidgetProvider.refresh(this)
-        if (manual) notifyPage(true, json, "تمت المزامنة مع Samsung Health")
+        notifyPage(true, json, if (manual) "تمت المزامنة مع Samsung Health" else "")
     }
 }
