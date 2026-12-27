@@ -66,7 +66,7 @@ object EnergyPipeline {
     }
 
     /** يحسب النتيجة من آخر قراءة محفوظة + الإدخال اليدوي، ويحفظها للويدجيت. */
-    fun compute(ctx: Context, manualJson: String, snap: HealthSnapshot?): String {
+    fun compute(ctx: Context, manualJson: String, snap: HealthSnapshot?, fresh: Boolean = false): String {
         val store = TaqatiStore(ctx)
         val m = try {
             JSONObject(manualJson.ifBlank { "{}" })
@@ -84,12 +84,13 @@ object EnergyPipeline {
         val dayKey = day.toString()
 
         // ---- السجل التاريخي وخط الأساس ----
-        snap?.hrv?.let { store.pushDaily("hrv", dayKey, it) }
-        snap?.rhr?.let { store.pushDaily("rhr", dayKey, it) }
+        // السجل يتكتب من قراءة Health Connect الحقيقية بس، مش من إعادة حساب الصفحة
+        if (fresh) snap?.hrv?.let { store.pushDaily("hrv", dayKey, it) }
+        if (fresh) snap?.rhr?.let { store.pushDaily("rhr", dayKey, it) }
         val loadNow = EnergyEngine.loadPoints(
             snap?.steps, snap?.activeKcal, snap?.vigorousMinutes, snap?.moderateMinutes, snap?.exerciseMinutes
         )
-        loadNow?.let { store.pushDaily("load", dayKey, it) }
+        if (fresh) loadNow?.let { store.pushDaily("load", dayKey, it) }
         val hrvBase = store.baseline("hrv", dayKey)
         val rhrBase = store.baseline("rhr", dayKey)
         val load48 = store.loadAverage(2, dayKey)
@@ -151,8 +152,9 @@ object EnergyPipeline {
         val out = EnergyEngine.compute(input)
         val json = EnergyEngine.json(out)
         val live = snap != null && (snap.steps != null || snap.sleepHours != null)
-        store.saveResult(json, out.available, System.currentTimeMillis(), live)
-        store.recordBaseline(out.available, dayKey)
+        // إعادة الحساب بتحفظ النتيجة لكن مبتلمسش وقت آخر قراءة ولا أساس اليوم
+        store.saveResult(json, out.available, if (fresh) System.currentTimeMillis() else store.lastTime(), live)
+        if (fresh && out.available >= 0) store.recordBaseline(out.available, dayKey)
         return json
     }
 
@@ -161,7 +163,7 @@ object EnergyPipeline {
         val snap = HealthReader.read(ctx, requireBackground) ?: return null
         val store = TaqatiStore(ctx)
         store.saveSnapshot(snapshotToJson(snap))
-        val json = compute(ctx, store.manualJson(), snap)
+        val json = compute(ctx, store.manualJson(), snap, fresh = true)
         store.setLastSync(System.currentTimeMillis(), true)
         return json
     }
