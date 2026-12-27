@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="widget_name">طاقتي</string>
+    <string name="widget_title">طاقتي</string>
     <string name="widget_description">مستوى الطاقة الآن وحركته خلال اليوم</string>
     <string name="widget_since">منذ الاستيقاظ</string>
     <string name="widget_updated">آخر تحديث %1$s</string>
