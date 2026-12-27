@@ -24,7 +24,7 @@ class EnergyEngineTest {
         val o = EnergyEngine.compute(
             base().copy(
                 sleepHours = 4.5, sleepQualityManual = 6.0,
-                kcalIn = 2100.0, proteinG = 140.0, carbsG = 220.0, fatG = 70.0, waterL = 2.0,
+                kcalIn = 1400.0, proteinG = 70.0, carbsG = 130.0, fatG = 35.0, waterL = 2.0,
                 minutesSinceMeal = 120.0, energyFeel = 5.0, fatigue = 5.0
             )
         )
@@ -93,7 +93,7 @@ class EnergyEngineTest {
             base().copy(
                 sleepHours = 3.0, sleepQualityManual = 2.0,
                 hrv = 32.0, rhr = 72.0, fatigue = 9.0, soreness = 8.0, stress = 9.0,
-                kcalIn = 2600.0, proteinG = 180.0, carbsG = 320.0, fatG = 90.0, waterL = 3.0,
+                kcalIn = 1200.0, proteinG = 100.0, carbsG = 120.0, fatG = 40.0, waterL = 2.0,
                 minutesSinceMeal = 60.0
             )
         )
@@ -142,6 +142,19 @@ class EnergyEngineTest {
         val o = EnergyEngine.compute(base().copy(load48 = 300.0, load72 = 250.0))
         assertTrue("الإجهاد لازم يفضل 0..100: ${o.strain}", o.strain in 0..100)
         assertTrue("والتعافي يتحسب من غير ما ينهار: ${o.recovery}", o.recovery >= 0)
+    }
+
+    @Test
+    fun fuelNeedsCaloriesBeforeItCanScore() {
+        val waterOnly = EnergyEngine.compute(
+            base().copy(kcalIn = null, proteinG = null, carbsG = null, fatG = null, waterL = 1.5, minutesSinceMeal = 60.0)
+        )
+        assertEquals("مفيش سعرات يبقى مفيش درجة وقود: ${waterOnly.fuel}", -1, waterOnly.fuel)
+
+        val proteinOnly = EnergyEngine.compute(
+            base().copy(kcalIn = null, proteinG = 200.0, carbsG = null, fatG = null, waterL = null, minutesSinceMeal = null)
+        )
+        assertEquals("بروتين لوحده مش وقود: ${proteinOnly.fuel}", -1, proteinOnly.fuel)
     }
 
     @Test

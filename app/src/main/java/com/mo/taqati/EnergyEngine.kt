@@ -180,13 +180,15 @@ object EnergyEngine {
         ))
 
         // ---- الوقود: المتناول مقابل حصته لحد الساعة، مع سقف لما يعدّي احتياج اليوم ----
-        val dayShare = ((i.hourNow - 7) / 14).coerceIn(0.2, 1.0)
+        // أرضية 0.35 عشان فطار عادي مش يتحسب إنه زيادة على الجدول
+        val dayShare = ((i.hourNow - 7) / 14).coerceIn(0.35, 1.0)
         val kg = i.weightKg
         val dayTarget = kg?.times(30) ?: 2200.0
         val energy = i.kcalIn?.let { intakeScore(it / (dayTarget * dayShare)) }
-        val protein = i.proteinG?.let { clip(it / ((kg?.times(1.6) ?: 110.0) * dayShare) * 100) }
-        val carbs = i.carbsG?.let { clip(it / ((kg?.times(3) ?: 220.0) * dayShare) * 100) }
-        val fat = i.fatG?.let { clip(it / ((kg?.times(0.8) ?: 65.0) * dayShare) * 100) }
+        // الماكروز بنفس منحنى السعرات: الزيادة على حصة الساعة بتنزّل الدرجة، مش بتتقص عند 100
+        val protein = i.proteinG?.let { intakeScore(it / ((kg?.times(1.6) ?: 110.0) * dayShare)) }
+        val carbs = i.carbsG?.let { intakeScore(it / ((kg?.times(3) ?: 220.0) * dayShare)) }
+        val fat = i.fatG?.let { intakeScore(it / ((kg?.times(0.8) ?: 65.0) * dayShare)) }
         val water = i.waterL?.let { clip(it / ((kg?.times(0.033) ?: 2.5) * dayShare) * 100) }
         val meal = i.minutesSinceMeal?.let {
             map(it, 0.0, 85.0, 45.0, 95.0, 60.0, 100.0, 240.0, 100.0, 300.0, 78.0, 420.0, 50.0, 600.0, 25.0)
@@ -200,7 +202,9 @@ object EnergyEngine {
             part("fuel_meal", "توقيت آخر وجبة", "manual", meal, 0.10)
         )
         val overCap = i.kcalIn?.let { overeatingCap(it / dayTarget) }
-        val fuel = mix(food)?.let { v -> if (overCap != null) minOf(v, overCap) else v }
+        // من غير سعرات مفيش درجة وقود: المية وتوقيت الوجبة لوحدهم مينفعش ياخدوا 100
+        val fuel = if (energy == null) null
+        else mix(food)?.let { v -> if (overCap != null) minOf(v, overCap) else v }
 
         // ---- الطاقة المتاحة الآن: من التعافي والوقود والإحساس واليقظة، ناقص حركة النهارده ----
         val today = moved
