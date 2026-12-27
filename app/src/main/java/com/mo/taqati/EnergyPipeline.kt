@@ -68,6 +68,7 @@ object EnergyPipeline {
     /** يحسب النتيجة من آخر قراءة محفوظة + الإدخال اليدوي، ويحفظها للويدجيت. */
     fun compute(ctx: Context, manualJson: String, snap: HealthSnapshot?, fresh: Boolean = false): String {
         val store = TaqatiStore(ctx)
+        store.migrateLoadHistory()
         val m = try {
             JSONObject(manualJson.ifBlank { "{}" })
         } catch (e: Exception) {
@@ -150,7 +151,8 @@ object EnergyPipeline {
         )
 
         val out = EnergyEngine.compute(input)
-        val json = EnergyEngine.json(out)
+        // رصيد الطاقة بيتحط جنب النتيجة، مش بدل الطاقة المتاحة
+        val json = EnergyJson.json(out, BodyBattery.today(ctx))
         val live = snap != null && (snap.steps != null || snap.sleepHours != null)
         // إعادة الحساب بتحفظ النتيجة لكن مبتلمسش وقت آخر قراءة ولا أساس اليوم
         store.saveResult(json, out.available, if (fresh) System.currentTimeMillis() else store.lastTime(), live)
@@ -163,6 +165,7 @@ object EnergyPipeline {
         val snap = HealthReader.read(ctx, requireBackground) ?: return null
         val store = TaqatiStore(ctx)
         store.saveSnapshot(snapshotToJson(snap))
+        BodyBattery.update(ctx, snap)
         val json = compute(ctx, store.manualJson(), snap, fresh = true)
         store.setLastSync(System.currentTimeMillis(), true)
         return json

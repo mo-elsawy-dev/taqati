@@ -8,7 +8,7 @@
 :root{
   --bg:#000;--card:#1b1c1f;--ink:#f3f3f5;--mute:#a4a7af;--track:#303238;
   --good:#4fd19b;--mid:#f0b349;--low:#ff7b72;--acc:#6ea8ff;
-  --t-plan:#4fd19b;--t-scores:#a78bfa;--t-chart:#6ea8ff;--t-body:#ff8fa3;--t-food:#f0b349;--t-health:#4dd0c8;--t-sleep:#8f9bff;
+  --t-plan:#4fd19b;--t-scores:#a78bfa;--t-chart:#6ea8ff;--t-body:#ff8fa3;--t-food:#f0b349;--t-health:#4dd0c8;--t-sleep:#8f9bff;--t-battery:#f7c948;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box}
@@ -33,6 +33,7 @@ header{text-align:center;padding:26px 0 10px}
 .card h2{font-size:16px;margin:0 0 10px;color:var(--tint);font-weight:600}
 [data-card=plan]{--tint:var(--t-plan)}
 [data-card=scores]{--tint:var(--t-scores)}
+[data-card=battery]{--tint:var(--t-battery)}
 [data-card=chart]{--tint:var(--t-chart)}
 [data-card=body]{--tint:var(--t-body)}
 [data-card=food]{--tint:var(--t-food)}
@@ -133,7 +134,7 @@ body[data-sheet=open] #sheet{transform:translateY(0)}
     <div class="setting-title">إيه اللي بيتم قياسه فعلًا</div>
     <small>النوم والخطوات والمسافة والسعرات والتمارين ونبض الراحة و HRV والتغذية والترطيب بتتقرأ من Health Connect لما Samsung Health بيكتبها. الإجهاد ما لوش نوع بيانات في Health Connect، فبيدخل يدوي. التغذية والترطيب كمان فيهم إدخال يدوي لو مفيش تطبيق بيكتبهم.</small>
   </div>
-  <small>الإصدار 3.0</small>
+  <small>الإصدار 4.0</small>
 </div>
 <script>
 /* ================= الإدخال اليدوي ================= */
@@ -147,9 +148,15 @@ const CARDS=[
 {id:'scores',tint:'var(--t-scores)',title:'المؤشرات',html:
  '<div class="srow"><span class="sname">التعافي</span><span class="sbar"><span class="sfill" id="bar-recovery"></span></span><span class="sval" id="v-recovery">--</span></div>'+
  '<div class="srow"><span class="sname">الوقود الغذائي</span><span class="sbar"><span class="sfill" id="bar-fuel"></span></span><span class="sval" id="v-fuel">--</span></div>'+
- '<div class="srow"><span class="sname">الحمل البدني</span><span class="sbar"><span class="sfill" id="bar-load"></span></span><span class="sval" id="v-load">--</span></div>'+
+ '<div class="srow"><span class="sname">حركة النهارده</span><span class="sbar"><span class="sfill" id="bar-load"></span></span><span class="sval" id="v-load">--</span></div>'+
+ '<div class="srow"><span class="sname">الحمل التراكمي</span><span class="sbar"><span class="sfill" id="bar-strain"></span></span><span class="sval" id="v-strain">--</span></div>'+
  '<div class="srow"><span class="sname">المؤشر العام</span><span class="sbar"><span class="sfill" id="bar-overall"></span></span><span class="sval" id="v-overall">--</span></div>'+
  '<details><summary>إزاي اتحسب كل مؤشر</summary><div id="parts"></div></details>'},
+{id:'battery',tint:'var(--t-battery)',title:'رصيد الطاقة (تقدير)',html:
+ '<div class="srow"><span class="sname">الرصيد الآن</span><span class="sbar"><span class="sfill" id="bar-battery"></span></span><span class="sval" id="v-battery">--</span></div>'+
+ '<svg id="bchart" viewBox="0 0 320 90" preserveAspectRatio="none" aria-label="رصيد الطاقة خلال اليوم"></svg>'+
+ '<div class="xlabels" id="bxlab"></div>'+
+ '<div class="formula" id="bformula">رصيد تقديري بيتشحن من نومك وبينزل من نبضك وحركتك، من الاستيقاظ لحد دلوقتي.</div>'},
 {id:'chart',tint:'var(--t-chart)',title:'الطاقة خلال اليوم',html:
  '<svg id="chart" viewBox="0 0 320 130" preserveAspectRatio="none" aria-label="تغير الطاقة خلال اليوم"></svg>'+
  '<div class="xlabels" id="xlab"></div>'+
@@ -236,6 +243,20 @@ function drawChart(r){
   $('xlab').innerHTML=lab;
 }
 
+function drawBattery(b){
+  const svg=$('bchart');if(!svg||!b||!b.chart||b.chart.length<2)return;
+  const W=320,H=90,pad=8,n=b.chart.length;
+  const pts=b.chart.map(function(v,i){
+    return [pad+(W-2*pad)*i/(n-1), H-pad-(H-2*pad)*Math.max(0,Math.min(100,v))/100];
+  });
+  const line=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ');
+  svg.innerHTML='<path d="'+line+'" fill="none" stroke="#f7c948" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<circle cx="'+pts[n-1][0].toFixed(1)+'" cy="'+pts[n-1][1].toFixed(1)+'" r="3.5" fill="#f7c948"/>';
+  let lab='';
+  for(let i=0;i<n;i+=4){lab+='<span>'+String((b.start+i)%24).padStart(2,'0')+':00</span>'}
+  $('bxlab').innerHTML=lab;
+}
+
 function render(r){
   if(!r||r.available==null)return;
   const a=r.available;
@@ -254,9 +275,20 @@ function render(r){
   setScore('recovery',r.recovery,false);
   setScore('fuel',r.fuel,false);
   setScore('load',r.load,true);
+  setScore('strain',r.strain,true);
   setScore('overall',r.overall,false);
 
-  const groups={sleep:'النوم',recovery:'التعافي',fuel:'الوقود',overall:'المؤشر العام'};
+  if(r.battery&&r.battery.level!=null){
+    setScore('battery',r.battery.level,false);
+    drawBattery(r.battery);
+    $('bformula').textContent='تقدير من الساعة: بيتشحن من نومك وبينزل من نبضك وحركتك كل ربع ساعة. '+
+      'تغطية النبض '+r.battery.coverage+'% من وقت الاستيقاظ، ولو التغطية قليلة الرقم أقل ثقة.';
+  }else{
+    setScore('battery',-1,false);
+    $('bformula').textContent='لسه مفيش قراءة من الساعة. اعمل مزامنة مرة والكارت هيتحسب من النبض والخطوات.';
+  }
+
+  const groups={recovery:'التعافي',fuel:'الوقود'};
   let h='';
   Object.keys(groups).forEach(function(g){
     const list=(r.parts||[]).filter(function(p){return p.k.indexOf(g+'_')===0});
@@ -270,8 +302,11 @@ function render(r){
   $('parts').innerHTML=h||'<div class="part">مفيش بيانات كفاية لسه</div>';
 
   drawChart(r);
-  $('formula').innerHTML='<b>المؤشر العام</b> = 0.40×التعافي + 0.25×الوقود + 0.20×الطاقة المتاحة + 0.15×(100−الحمل). '+
-    'الأوزان بتتوزّع على المتاح بس. النوم عامل أساسي في التعافي، والتعافي عامل واحد من الطاقة المتاحة — قلة النوم مش صفر طاقة.';
+  $('formula').innerHTML='<b>المؤشر العام</b> = 0.40×التعافي + 0.25×الوقود + 0.20×الطاقة المتاحة + 0.15×(100−حركة النهارده). '+
+    '<b>التعافي</b> = 0.40×النوم + 0.20×HRV مقابل متوسطك + 0.15×نبض الراحة مقابل متوسطك + 0.10×(100−0.7×الحمل التراكمي) + 0.15×تعبك وآلامك وإجهادك. '+
+    '<b>الطاقة المتاحة</b> = 0.45×التعافي + 0.20×الوقود + 0.20×إحساسك بالطاقة + 0.15×اليقظة − 0.10×حركة النهارده. '+
+    '<b>الوقود</b> = 0.30×السعرات + 0.20×الكارب + 0.15×البروتين + 0.05×الدهون + 0.20×المياه + 0.10×توقيت آخر وجبة، وبينزل لو المتناول عدّى احتياج اليوم. '+
+    'الأوزان بتتوزّع على المتاح بس. رصيد الطاقة كارت لوحده ومش داخل في المؤشر العام.';
 
   const rows=[];
   if(r.sleepHours!=null)rows.push('النوم: '+r.sleepHours+' ساعة');
@@ -288,7 +323,7 @@ function render(r){
   if(r.kcalIn!=null)rows.push('سعرات متناولة: '+Math.round(r.kcalIn));
   if(r.proteinG!=null)rows.push('بروتين: '+Math.round(r.proteinG)+' جم');
   if(r.waterL!=null)rows.push('مياه: '+(Math.round(r.waterL*10)/10)+' لتر');
-  rows.push('الحمل المتراكم: '+r.loadPoints+' نقطة ('+(CLASS_AR[r.activityClass]||r.activityClass)+')');
+  if(r.loadPoints!=null&&r.loadPoints>=0)rows.push('حركة النهارده: '+r.loadPoints+' نقطة ('+(CLASS_AR[r.activityClass]||r.activityClass)+')');
   $('hc').textContent=rows.join('\n');
   $('miss').textContent=(r.missingKeys&&r.missingKeys.length)?('ناقص: '+r.missingKeys.join(' · ')):'';
 

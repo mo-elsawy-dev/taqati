@@ -97,6 +97,15 @@ class TaqatiStore(context: Context) {
 
     // ---------------------------------------------------------- السجل التاريخي
 
+    /**
+     * v4.0: مقياس "الحمل" اتغير من نقاط مفتوحة (بتعدي 100) لمقياس 0..100.
+     * مينفعش نخلط القديم بالجديد، فبنمسح سجل الحمل مرة واحدة بس ونسيب HRV ونبض الراحة زي ما هما.
+     */
+    fun migrateLoadHistory() {
+        if (sp.getBoolean("hist_load_v4", false)) return
+        sp.edit().remove("hist_load").putBoolean("hist_load_v4", true).apply()
+    }
+
     fun pushDaily(key: String, day: String, value: Double) {
         val map = history(key)
         map[day] = value
