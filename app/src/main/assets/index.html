@@ -4,7 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>طاقتي</title>
-<meta name="claude:search" content="تطبيق يقدّر طاقة الجسم خلال اليوم من النوم والمشي والمجهود، ويرشح تمرينًا مناسبًا لتقليل خطر الإصابة. تصميم يشبه One UI بالعربية.">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f2f3f7;--card:#fff;--ink:#17181c;--mute:#666a73;--acc:#1769e0;--on:#fff;--track:#e3e5ec;--good:#13875a;--mid:#a96b00;--low:#c6362f;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -26,9 +25,41 @@ input[type=range]{padding:0;accent-color:var(--acc)}
 .row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
 button{width:100%;font:600 16px inherit;font-family:inherit;border:0;border-radius:99px;padding:14px;background:var(--acc);color:var(--on)}
 small{color:var(--mute)}
+#gear{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:30;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(120,125,140,.20);color:var(--ink);border:1px solid rgba(127,127,127,.18)}
+#gear:active{transform:scale(.94)}
+.card{position:relative;overflow:hidden;--tint:#6ea8ff;border:1px solid rgba(127,127,127,.16)}
+.card::before{content:'';position:absolute;inset:0;background:var(--tint);opacity:.10;pointer-events:none}
+.card::after{content:'';position:absolute;top:0;bottom:0;inset-inline-start:0;width:4px;background:var(--tint);opacity:.85;pointer-events:none}
+.card>*{position:relative;z-index:1}
+.card h2{color:var(--tint)}
+[data-card=plan]{--tint:#4fd19b}
+[data-card=sleep]{--tint:#a78bfa}
+[data-card=hc]{--tint:#6ea8ff}
+[data-card=day]{--tint:#f0b349}
+[data-card=body]{--tint:#ff8fa3}
+.handle{position:absolute;top:6px;inset-inline-end:6px;z-index:2;width:38px;height:38px;padding:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--tint);font-size:20px;line-height:1;opacity:.8;cursor:grab;touch-action:none}
+.handle:active{background:rgba(127,127,127,.18)}
+.card.dragging{z-index:60;transform:scale(1.02);box-shadow:0 18px 44px rgba(0,0,0,.45);border-color:var(--tint);margin:0}
+.spacer{border-radius:26px;border:2px dashed rgba(127,127,127,.40);margin-bottom:12px;background:transparent}
+#scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);opacity:0;pointer-events:none;transition:opacity .2s}
+#sheet{position:fixed;inset-inline:0;bottom:0;z-index:50;background:var(--card);border-radius:26px 26px 0 0;padding:18px 20px calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(112%);transition:transform .25s ease;max-height:84vh;overflow:auto;box-shadow:0 -12px 40px rgba(0,0,0,.45)}
+body[data-sheet=open] #scrim{opacity:1;pointer-events:auto}
+body[data-sheet=open] #sheet{transform:translateY(0)}
+.sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.sheet-head h2{margin:0}
+#closeSheet{width:38px;height:38px;padding:0;border-radius:50%;background:rgba(127,127,127,.18);color:var(--ink);font-size:16px}
+.setting{padding:14px 0;border-top:1px solid rgba(127,127,127,.18)}
+.setting-title{font-weight:600;margin-bottom:8px}
+.muted{color:var(--mute);font-size:14px}
+.ghost{background:rgba(127,127,127,.18);color:var(--ink);margin-top:10px}
+#syncNote{color:var(--mute);font-size:14px;min-height:20px;margin-top:8px}
+#hc{white-space:pre-line}
 </style>
 </head>
 <body>
+<button id="gear" aria-label="الإعدادات" title="الإعدادات">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+</button>
 <main>
 <header>
 <div>طاقتك الآن</div>
@@ -36,8 +67,13 @@ small{color:var(--mute)}
 <div id="bar"><div id="fill"></div></div>
 <div id="state"></div>
 </header>
-<section aria-live="polite"><h2>التمرين المرشح</h2><strong id="plan"></strong><div id="why"></div></section>
-<section>
+<div id="cards">
+<section class="card" data-card="plan">
+<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button>
+<h2>التمرين المرشح</h2><strong id="plan"></strong><div id="why"></div>
+</section>
+<section class="card" data-card="sleep">
+<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button>
 <h2>ليلة أمس</h2>
 <div class="row">
 <div><label for="sleep">ساعات النوم</label><input id="sleep" type="number" inputmode="decimal" min="0" max="14" step="0.1" value="7"></div>
@@ -45,8 +81,12 @@ small{color:var(--mute)}
 </div>
 <label for="quality">جودة النوم</label><select id="quality"><option value="15">جيدة</option><option value="8" selected>متوسطة</option><option value="0">سيئة أو متقطعة</option></select>
 </section>
-<section><h2>من Samsung Health</h2><div id="hc">لم تتم المزامنة بعد</div></section>
-<section>
+<section class="card" data-card="hc">
+<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button>
+<h2>من Samsung Health</h2><div id="hc">لم تتم المزامنة بعد</div>
+</section>
+<section class="card" data-card="day">
+<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button>
 <h2>يومك حتى الآن</h2>
 <div class="row"><div><label for="nap">قيلولة (دقيقة)</label><input id="nap" type="number" min="0" value="0"></div>
 <div><label for="cardio">كارديو (دقيقة)</label><input id="cardio" type="number" min="0" value="0"></div>
@@ -55,14 +95,35 @@ small{color:var(--mute)}
 <label for="mins">مجهود آخر (عمل بدني، بالدقائق)</label><input id="mins" type="number" inputmode="numeric" min="0" step="1" value="0">
 <label for="rpe">شدة المجهود: <b id="rv"></b> من 10</label><input id="rpe" type="range" min="1" max="10" value="4">
 </section>
-<section>
+<section class="card" data-card="body">
+<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button>
 <h2>جسمك اليوم</h2>
 <label for="pain">ألم أو إرهاق</label><select id="pain"><option value="none">لا يوجد</option><option value="upper">عضلات الجزء العلوي مرهقة</option><option value="lower">عضلات الرجل مرهقة</option><option value="joint">ألم حاد أو في المفاصل</option></select>
 <label for="last">آخر تمرين قوة</label><select id="last"><option value="none">لم أتمرن منذ أكثر من أسبوعين</option><option value="upper">علوي</option><option value="lower" selected>سفلي</option></select>
 </section>
+</div>
 <button id="reset">ابدأ يومًا جديدًا</button>
 <p><small>الأرقام تقدير تقريبي وليست قياسًا طبيًا. أوقف التمرين واستشر طبيبًا عند ألم في الصدر أو دوخة أو ألم مستمر.</small></p>
 </main>
+
+<div id="scrim"></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="الإعدادات" aria-hidden="true">
+<div class="sheet-head"><h2>الإعدادات</h2><button id="closeSheet" aria-label="إغلاق">✕</button></div>
+<div class="setting">
+<div class="setting-title">مزامنة Samsung Health</div>
+<button id="syncNow">مزامنة الآن</button>
+<div class="muted" id="lastSync" style="margin-top:8px">لم تتم المزامنة بعد</div>
+<div id="syncNote"></div>
+<div class="muted">مزامنة تلقائية كل 15 دقيقة في الخلفية. آخر قراءة تظهر في الويدجيت.</div>
+</div>
+<div class="setting">
+<div class="setting-title">ترتيب الكروت</div>
+<div class="muted">اضغط مطوّل على مقبض الكارت ⠿ ثم اسحبه لأعلى أو لأسفل.</div>
+<button id="resetOrder" class="ghost">إعادة الترتيب الافتراضي</button>
+</div>
+<div class="muted">الإصدار 2.3</div>
+</div>
+
 <script>
 const ids=['sleep','wake','quality','steps','mins','rpe','nap','cardio','strength','pain','last'],$=i=>document.getElementById(i);
 const defaults={};ids.forEach(i=>defaults[i]=$(i).value);
@@ -97,6 +158,146 @@ try{if(window.TaqatiNative)TaqatiNative.save(JSON.stringify(Object.fromEntries(i
 }
 document.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',update));
 $('reset').onclick=()=>{['steps','mins','nap','cardio','strength'].forEach(i=>$(i).value=0);$('pain').value=defaults.pain;update();scrollTo(0,0)};
+
+/* card order */
+const DEFAULT_ORDER=['plan','sleep','hc','day','body'];
+const cardsEl=$('cards');
+function cards(){return [].slice.call(cardsEl.querySelectorAll('.card'))}
+function applyOrder(list){
+  if(!list||!list.length)return;
+  const seen={};
+  list.forEach(function(id){
+    if(seen[id])return;
+    const c=cardsEl.querySelector('.card[data-card="'+id+'"]');
+    if(c){cardsEl.appendChild(c);seen[id]=1}
+  });
+  cards().forEach(function(c){if(!seen[c.dataset.card])cardsEl.appendChild(c)});
+}
+function saveOrder(){
+  const order=cards().map(function(c){return c.dataset.card});
+  try{localStorage.setItem('order',JSON.stringify(order))}catch(e){}
+  try{if(window.TaqatiNative&&TaqatiNative.savePrefs)TaqatiNative.savePrefs(JSON.stringify({p_order:order.join(',')}))}catch(e){}
+}
+
+/* long-press drag */
+let dragState=null;
+function startDrag(card,ev){
+  const rect=card.getBoundingClientRect();
+  const spacer=document.createElement('div');
+  spacer.className='spacer';
+  spacer.style.height=rect.height+'px';
+  card.parentNode.insertBefore(spacer,card);
+  card.classList.add('dragging');
+  card.style.position='fixed';
+  card.style.left=rect.left+'px';
+  card.style.top=rect.top+'px';
+  card.style.width=rect.width+'px';
+  card.style.margin='0';
+  card.style.pointerEvents='none';
+  dragState={card:card,spacer:spacer,offset:ev.clientY-rect.top};
+  try{if(navigator.vibrate)navigator.vibrate(12)}catch(e){}
+  window.addEventListener('pointermove',onDragMove,{passive:false});
+  window.addEventListener('pointerup',endDrag);
+  window.addEventListener('pointercancel',endDrag);
+}
+function onDragMove(e){
+  if(!dragState)return;
+  e.preventDefault();
+  const card=dragState.card,spacer=dragState.spacer;
+  card.style.top=(e.clientY-dragState.offset)+'px';
+  const others=cards().filter(function(c){return c!==card});
+  let target=null;
+  for(let i=0;i<others.length;i++){
+    const r=others[i].getBoundingClientRect();
+    if(e.clientY<r.top+r.height/2){target=others[i];break}
+  }
+  if(target){
+    if(spacer.nextElementSibling!==target)cardsEl.insertBefore(spacer,target);
+  }else if(spacer!==cardsEl.lastElementChild){
+    cardsEl.appendChild(spacer);
+  }
+}
+function endDrag(){
+  if(!dragState)return;
+  const card=dragState.card,spacer=dragState.spacer;
+  spacer.parentNode.insertBefore(card,spacer);
+  spacer.remove();
+  card.classList.remove('dragging');
+  card.style.position='';card.style.left='';card.style.top='';card.style.width='';card.style.margin='';card.style.pointerEvents='';
+  dragState=null;
+  window.removeEventListener('pointermove',onDragMove);
+  window.removeEventListener('pointerup',endDrag);
+  window.removeEventListener('pointercancel',endDrag);
+  saveOrder();
+}
+cards().forEach(function(card){
+  const h=card.querySelector('.handle');
+  if(!h)return;
+  h.addEventListener('pointerdown',function(ev){
+    if(ev.button&&ev.button!==0)return;
+    ev.preventDefault();
+    const startY=ev.clientY;
+    let timer=setTimeout(function(){timer=null;startDrag(card,ev)},260);
+    function off(){
+      if(timer){clearTimeout(timer);timer=null}
+      window.removeEventListener('pointermove',onEarlyMove,true);
+      window.removeEventListener('pointerup',off,true);
+      window.removeEventListener('pointercancel',off,true);
+    }
+    function onEarlyMove(e2){
+      if(timer&&Math.abs(e2.clientY-startY)>14){off()}
+    }
+    window.addEventListener('pointermove',onEarlyMove,true);
+    window.addEventListener('pointerup',off,true);
+    window.addEventListener('pointercancel',off,true);
+  });
+});
+
+/* settings sheet */
+function openSheet(){document.body.setAttribute('data-sheet','open');$('sheet').setAttribute('aria-hidden','false')}
+function closeSheet(){document.body.removeAttribute('data-sheet');$('sheet').setAttribute('aria-hidden','true')}
+$('gear').onclick=openSheet;
+$('closeSheet').onclick=closeSheet;
+$('scrim').onclick=closeSheet;
+$('resetOrder').onclick=function(){applyOrder(DEFAULT_ORDER);saveOrder()};
+
+/* manual sync */
+let syncTimer=null;
+function setLastSync(text,live){
+  $('lastSync').textContent=text?('آخر مزامنة: '+text+(live?' · مباشرة من Samsung Health':' · قراءة محفوظة')):'لم تتم المزامنة بعد';
+}
+function finishSync(r){
+  clearTimeout(syncTimer);
+  const b=$('syncNow');
+  b.disabled=false;b.textContent='مزامنة الآن';
+  if(r&&r.time)setLastSync(r.time,!!r.live);
+  $('syncNote').textContent=(r&&r.message)||'';
+}
+window.onNativeSync=finishSync;
+$('syncNow').onclick=function(){
+  const b=$('syncNow');
+  if(b.disabled)return;
+  b.disabled=true;b.textContent='جارٍ المزامنة…';$('syncNote').textContent='';
+  let sent=false;
+  try{if(window.TaqatiNative&&TaqatiNative.syncNow){TaqatiNative.syncNow();sent=true}}catch(e){}
+  if(!sent){finishSync({ok:false,message:'المزامنة تعمل داخل التطبيق فقط'});return}
+  syncTimer=setTimeout(function(){if(b.disabled)finishSync({ok:false,message:'لم تصل إجابة من Health Connect'})},20000);
+};
+
+/* restore saved order and last sync */
+(function(){
+  let order=null;
+  try{order=JSON.parse(localStorage.getItem('order')||'null')}catch(e){}
+  try{
+    if(window.TaqatiNative&&TaqatiNative.prefs){
+      const p=JSON.parse(TaqatiNative.prefs()||'{}');
+      if(p.order)order=p.order.split(',');
+      if(p.last_sync_text)setLastSync(p.last_sync_text,!!p.last_sync_live);
+    }
+  }catch(e){}
+  applyOrder(order&&order.length?order:DEFAULT_ORDER);
+})();
+
 setInterval(update,60000);update();
 </script>
 </body>
