@@ -100,6 +100,19 @@ class EnergyEngineTest {
         assertTrue("الوقود مش بيفتح مقاومة: ${o.rec.title}", o.rec.title == "راحة")
     }
 
+
+    @Test
+    fun burnedCaloriesAreMeasuredOrMarkedAsEstimate() {
+        val measured = EnergyEngine.compute(base().copy(sleepHours = 7.0, totalKcalOut = 2400.0))
+        assertEquals("measured", measured.kcalOutSource)
+        assertEquals(2400.0, measured.kcalOut!!, 0.01)
+
+        val estimated = EnergyEngine.compute(base().copy(sleepHours = 7.0, totalKcalOut = null))
+        assertEquals("estimate", estimated.kcalOutSource)
+        assertTrue("البديل لازم يكون أكبر من الصفر", (estimated.kcalOut ?: 0.0) > 0.0)
+        assertNotEquals(2400.0, estimated.kcalOut!!, 0.01)
+    }
+
     @Test
     fun formulaStaysInsideRange() {
         val o = EnergyEngine.compute(base().copy(sleepHours = 7.0))
