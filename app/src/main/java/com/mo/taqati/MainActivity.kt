@@ -41,14 +41,36 @@ class MainActivity : ComponentActivity() {
         web.fitsSystemWindows = true
         web.settings.javaScriptEnabled = true
         web.settings.domStorageEnabled = true
+        web.addJavascriptInterface(Bridge(), "TaqatiNative")
         web.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView, url: String) { loaded = true; sync() }
         }
         setContentView(web)
         web.loadUrl("file:///android_asset/index.html")
+        EnergyRefreshWorker.schedulePeriodic(this)
     }
 
-    override fun onResume() { super.onResume(); if (loaded) sync() }
+    override fun onResume() {
+        super.onResume()
+        if (loaded) sync()
+        EnergyWidgetProvider.refresh(this)
+        EnergyRefreshWorker.enqueue(this)
+    }
+
+    /** Receives the page's input values so the widget can compute the same score. */
+    private inner class Bridge {
+        @android.webkit.JavascriptInterface
+        fun save(json: String) {
+            try {
+                TaqatiStore(this@MainActivity).saveInputs(json)
+                runOnUiThread {
+                    EnergyWidgetProvider.refresh(this@MainActivity)
+                    EnergyRefreshWorker.enqueue(this@MainActivity)
+                }
+            } catch (e: Exception) {
+            }
+        }
+    }
 
     private fun toast(text: String) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
 
@@ -64,7 +86,10 @@ class MainActivity : ComponentActivity() {
                 val client = HealthConnectClient.getOrCreate(this@MainActivity)
                 val granted = client.permissionController.getGrantedPermissions()
                 if (!granted.containsAll(permissions) && !asked) {
-                    asked = true; request.launch(permissions); return@launch
+                    asked = true
+                    // Ask for the background read too, so the widget can update while the app is closed.
+                    request.launch(permissions + EnergyRefreshWorker.BG_PERMISSION)
+                    return@launch
                 }
                 val now = Instant.now()
                 val zone = ZoneId.systemDefault()

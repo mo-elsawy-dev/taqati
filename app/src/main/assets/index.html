@@ -93,6 +93,7 @@ else if(pain!=='joint'&&num('cardio',900)>=45&&p.includes(names.lower)){p=names.
 if(pain!=='joint')w+=' ابدأ بإحماء 5–10 دقائق.';
 $('plan').textContent=p;$('why').textContent=w;
 try{localStorage.setItem('energy',JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).value]))))}catch(e){}
+try{if(window.TaqatiNative)TaqatiNative.save(JSON.stringify(Object.fromEntries(ids.map(i=>[i,$(i).value]))))}catch(e){}
 }
 document.querySelectorAll('input,select').forEach(x=>x.addEventListener('input',update));
 $('reset').onclick=()=>{['steps','mins','nap','cardio','strength'].forEach(i=>$(i).value=0);$('pain').value=defaults.pain;update();scrollTo(0,0)};

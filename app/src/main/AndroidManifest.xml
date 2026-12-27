@@ -9,6 +9,7 @@
   <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION"/>
   <uses-permission android:name="android.permission.health.READ_WEIGHT"/>
   <uses-permission android:name="android.permission.health.READ_BODY_FAT"/>
+  <uses-permission android:name="android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"/>
   <queries><package android:name="com.google.android.apps.healthdata"/></queries>
   <application android:label="طاقتي" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher_round" android:supportsRtl="true" android:theme="@android:style/Theme.DeviceDefault.DayNight">
     <activity android:name=".MainActivity" android:exported="true">
@@ -19,5 +20,9 @@
         android:permission="android.permission.START_VIEW_PERMISSION_USAGE">
       <intent-filter><action android:name="android.intent.action.VIEW_PERMISSION_USAGE"/><category android:name="android.intent.category.HEALTH_PERMISSIONS"/></intent-filter>
     </activity-alias>
+    <receiver android:name=".EnergyWidgetProvider" android:exported="true" android:label="@string/widget_name">
+      <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+      <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_energy_info"/>
+    </receiver>
   </application>
 </manifest>
