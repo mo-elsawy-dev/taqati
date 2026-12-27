@@ -2,10 +2,14 @@ package com.mo.taqati
 
 import android.content.Context
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * SharedPreferences bridge between the WebView page and the widget.
- * The page saves its input values through the TaqatiNative JS bridge; the widget reads them back.
+ * The page saves its input values and its card order through the TaqatiNative JS bridge;
+ * the widget reads the same store.
  */
 class TaqatiStore(context: Context) {
 
@@ -55,12 +59,43 @@ class TaqatiStore(context: Context) {
         )
     }
 
+    /** Page settings: the card order and anything else the page wants to keep. */
+    fun savePrefs(json: String) {
+        try {
+            val o = JSONObject(json)
+            val e = sp.edit()
+            val keys = o.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                if (k.startsWith("p_")) e.putString(k, o.optString(k, ""))
+            }
+            e.apply()
+        } catch (_: Exception) {
+        }
+    }
+
+    fun prefsJson(): String {
+        val out = JSONObject()
+        out.put("order", sp.getString("p_order", "") ?: "")
+        val t = lastSyncTime()
+        out.put("last_sync_text", if (t > 0) SimpleDateFormat("HH:mm", Locale.US).format(Date(t)) else "")
+        out.put("last_sync_live", lastSyncLive())
+        return out.toString()
+    }
+
     fun lastScore(): Int = sp.getInt("w_score", -1)
     fun lastTime(): Long = sp.getLong("w_time", 0L)
     fun baselineScore(): Int = sp.getInt("w_base", -1)
     fun baselineTime(): Long = sp.getLong("w_base_time", 0L)
     fun dayKey(): String = sp.getString("w_day", "") ?: ""
     fun liveRead(): Boolean = sp.getBoolean("w_live", false)
+
+    fun lastSyncTime(): Long = sp.getLong("last_sync", 0L)
+    fun lastSyncLive(): Boolean = sp.getBoolean("last_sync_live", false)
+
+    fun setLastSync(time: Long, live: Boolean) {
+        sp.edit().putLong("last_sync", time).putBoolean("last_sync_live", live).apply()
+    }
 
     /** Stores a new reading. The first reading of an energy day becomes that day's baseline. */
     fun recordSnapshot(score: Int, time: Long, day: String, live: Boolean) {
