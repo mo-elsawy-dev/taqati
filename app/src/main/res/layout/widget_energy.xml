@@ -7,27 +7,18 @@
     android:background="@drawable/widget_bg"
     android:orientation="vertical"
     android:gravity="center_vertical"
-    android:padding="14dp">
-
-    <TextView
-        android:id="@+id/w_label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/widget_label"
-        android:textColor="#8FA1BA"
-        android:textSize="11sp" />
+    android:padding="11dp">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="4dp"
+        android:layout_height="26dp"
         android:layoutDirection="ltr"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <FrameLayout
             android:layout_width="0dp"
-            android:layout_height="30dp"
+            android:layout_height="match_parent"
             android:layout_weight="1">
 
             <ProgressBar
@@ -62,7 +53,7 @@
 
         <ImageView
             android:layout_width="4dp"
-            android:layout_height="12dp"
+            android:layout_height="11dp"
             android:layout_marginStart="1dp"
             android:background="@drawable/battery_nub"
             android:contentDescription="@null" />
@@ -71,19 +62,20 @@
             android:id="@+id/w_score"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="10dp"
+            android:layout_marginStart="9dp"
             android:includeFontPadding="false"
-            android:minWidth="34dp"
+            android:minWidth="30dp"
+            android:maxLines="1"
             android:text="--"
             android:textColor="#4FD19B"
-            android:textSize="26sp"
+            android:textSize="24sp"
             android:textStyle="bold" />
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
+        android:layout_marginTop="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -91,37 +83,31 @@
             android:id="@+id/w_delta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layoutDirection="ltr"
+            android:maxLines="1"
             android:text="—"
             android:textColor="#A4A7AF"
-            android:textSize="13sp"
+            android:textSize="12sp"
             android:textStyle="bold" />
 
         <TextView
             android:id="@+id/w_since"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginStart="5dp"
+            android:layout_marginStart="4dp"
+            android:maxLines="1"
             android:text="@string/widget_since"
             android:textColor="#A4A7AF"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
 
         <TextView
             android:id="@+id/w_time"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginStart="8dp"
-            android:text="@string/widget_cached"
+            android:layout_weight="1"
+            android:layout_marginStart="6dp"
+            android:maxLines="1"
             android:textColor="#8FA1BA"
-            android:textSize="11sp" />
+            android:textSize="10sp" />
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/w_hint"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
-        android:text="@string/widget_hint"
-        android:textColor="#F0B349"
-        android:textSize="10sp"
-        android:visibility="gone" />
 </LinearLayout>

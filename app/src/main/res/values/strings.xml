@@ -2,9 +2,7 @@
 <resources>
     <string name="widget_name">طاقتي</string>
     <string name="widget_description">مستوى الطاقة الآن وحركته خلال اليوم</string>
-    <string name="widget_label">طاقتك الآن</string>
     <string name="widget_since">منذ الاستيقاظ</string>
     <string name="widget_updated">آخر تحديث %1$s</string>
     <string name="widget_cached">آخر قراءة %1$s</string>
-    <string name="widget_hint">افتح التطبيق للتحديث التلقائي</string>
 </resources>
