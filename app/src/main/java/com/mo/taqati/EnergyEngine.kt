@@ -101,6 +101,8 @@ object EnergyEngine {
         val distanceKm: Double?,
         val kcalIn: Double?,
         val kcalOut: Double?,
+        val kcalOutSource: String,   // measured (إجمالي محروق من Health Connect) | estimate (BMR + نشاط) | none
+        val activeKcal: Double?,
         val proteinG: Double?,
         val waterL: Double?,
         val parts: List<Part>,
@@ -372,6 +374,11 @@ object EnergyEngine {
         val chartStartHour = (((i.hourNow - i.minutesAwake / 60.0).toInt() % 24) + 24) % 24
 
         val kcalOut = i.totalKcalOut ?: bmr?.let { it * 1.2 + (i.activeKcal ?: 0.0) }
+        val kcalOutSource = when {
+            i.totalKcalOut != null -> "measured"
+            kcalOut != null -> "estimate"
+            else -> "none"
+        }
 
         return Out(
             available = available,
@@ -396,6 +403,8 @@ object EnergyEngine {
             distanceKm = i.distanceKm,
             kcalIn = i.kcalIn,
             kcalOut = kcalOut,
+            kcalOutSource = kcalOutSource,
+            activeKcal = i.activeKcal,
             proteinG = i.proteinG,
             waterL = i.waterL,
             parts = parts,
@@ -531,6 +540,8 @@ object EnergyEngine {
         b.append("\"distanceKm\":").append(n(distanceKm)).append(',')
         b.append("\"kcalIn\":").append(n(kcalIn)).append(',')
         b.append("\"kcalOut\":").append(n(kcalOut)).append(',')
+        b.append("\"kcalOutSource\":").append(s(kcalOutSource)).append(',')
+        b.append("\"activeKcal\":").append(n(activeKcal)).append(',')
         b.append("\"proteinG\":").append(n(proteinG)).append(',')
         b.append("\"waterL\":").append(n(waterL)).append(',')
         b.append("\"chartStartHour\":").append(chartStartHour).append(',')
