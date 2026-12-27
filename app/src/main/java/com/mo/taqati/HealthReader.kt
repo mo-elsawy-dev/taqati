@@ -126,7 +126,15 @@ object HealthReader {
                         .sumOf { Duration.between(it.startTime, it.endTime).toMinutes() }.toDouble()
                     val asleep = (inBed - awakeMin).coerceAtLeast(0.0)
                     if (asleep > 0.0) {
-                        sleepHours = Math.round(asleep / 6.0) / 10.0
+                        // القيلولة بتحسب نوم، بس وقت الصحيان جواها مش نوم، وكفاءة النوم تفضل على الجلسة الأساسية
+                        val naps = nights.filter { it !== main && (it.startTime >= main.endTime || it.endTime <= main.startTime) }
+                            .sumOf { s ->
+                                val bed = Duration.between(s.startTime, s.endTime).toMinutes()
+                                val awakeNap = s.stages.filter { it.stage in awakeStages }
+                                    .sumOf { Duration.between(it.startTime, it.endTime).toMinutes() }
+                                (bed - awakeNap).coerceAtLeast(0)
+                            }
+                        sleepHours = Math.round((asleep + naps) / 6.0) / 10.0
                         if (inBed > 60.0) sleepEfficiency = (asleep / inBed).coerceIn(0.4, 1.0)
                         val wake = main.endTime.atZone(zone)
                         wakeMinutes = wake.hour * 60 + wake.minute
