@@ -183,7 +183,8 @@ object EnergyPipeline {
             lastStrength = text("last", "none"),
             minutesAwake = minutesAwake.toDouble(),
             hourNow = nowMin / 60.0,
-            sessions = sessionList
+            sessions = sessionList,
+            loadHistory = store.history("load").filterKeys { it < dayKey }.values.toList()
         )
 
         val out = EnergyEngine.compute(input)
