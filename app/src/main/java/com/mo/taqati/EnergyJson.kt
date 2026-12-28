@@ -54,6 +54,19 @@ object EnergyJson {
         put("groups", groups)
         put("predict", JSONArray(o.predict))
         put("predictStartHour", o.predictStartHour)
+        put("sleepScore", if (o.sleepScore < 0) null else o.sleepScore)
+        put("exertion", if (o.exertion < 0) null else o.exertion)
+        put("exertionCeiling", o.exertionCeiling)
+
+        val zones = JSONArray()
+        for (z in o.zones) {
+            zones.put(
+                JSONObject().put("k", z.key).put("l", z.label)
+                    .put("h", z.hoursSince?.let { Math.round(it * 10) / 10.0 } ?: JSONObject.NULL)
+                    .put("v", z.recovery).put("s", z.state)
+            )
+        }
+        put("zones", zones)
         put("missingKeys", JSONArray(o.missingKeys))
         put("chart", JSONArray(o.chart))
         put("chartStartHour", o.chartStartHour)
