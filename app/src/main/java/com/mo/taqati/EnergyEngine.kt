@@ -52,13 +52,24 @@ object EnergyEngine {
         val lastStrength: String = "none",
         val minutesAwake: Double = 300.0,
         val hourNow: Double = 12.0,
-        val sessions: List<Session> = emptyList()
+        val sessions: List<Session> = emptyList(),
+        /** حمل الأيام السابقة (0..100) عشان سقف المجهود يبقى من سجله هو. */
+        val loadHistory: List<Double> = emptyList()
     )
 
     data class Part(val key: String, val label: String, val source: String, val value: Int)
 
     /** جلسة تمرين مسجّلة: المجموعة العضلية وكام ساعة عدّت عليها. */
     data class Session(val group: String, val hoursAgo: Double, val minutes: Double? = null)
+
+    /** منطقة على خريطة الجسم: جاهزة / بتستشفى / لسه / مفيش بيانات. */
+    data class ZoneRecovery(
+        val key: String,
+        val label: String,
+        val hoursSince: Double?,
+        val recovery: Int,
+        val state: String
+    )
 
     /** استشفاء مجموعة عضلية: نسبة تقديرية من وقت الجلسة، وجاهزة للتمرين ولا لأ. */
     data class GroupRecovery(
@@ -106,7 +117,11 @@ object EnergyEngine {
         val readinessParts: List<Part>,
         val groups: List<GroupRecovery>,
         val predict: List<Int>,
-        val predictStartHour: Int
+        val predictStartHour: Int,
+        val sleepScore: Int,
+        val exertion: Int,
+        val exertionCeiling: Int,
+        val zones: List<ZoneRecovery>
     )
 
     private fun clip(v: Double) = v.coerceIn(0.0, 100.0)
@@ -334,6 +349,44 @@ object EnergyEngine {
                 "تمارين مقاومة ثقيلة" to "التعافي والوقود والطاقة كويسين."
             else -> "تمارين مقاومة متوسطة" to "تعافيك كويس، من غير ما توصل للفشل العضلي."
         }
+        // ---- خريطة الجسم: كل منطقة بتاخد آخر جلسة غطّتها ----
+        // الجلسات اللي بيتسجلها المستخدم بتغطي مناطق، والمنطقة اللي مالهاش جلسة تفضل "مفيش بيانات".
+        val zoneGroups = listOf(
+            Triple("chest", "الصدر", listOf("upper", "push")),
+            Triple("shoulders", "الكتف", listOf("upper", "push")),
+            Triple("back", "الظهر", listOf("upper", "pull")),
+            Triple("arms", "الذراع", listOf("upper", "push", "pull")),
+            Triple("core", "البطن", listOf("upper")),
+            Triple("quads", "الفخذ الأمامي", listOf("lower", "legs")),
+            Triple("hamstrings", "الفخذ الخلفي", listOf("lower", "legs")),
+            Triple("glutes", "المؤخرة", listOf("lower", "legs")),
+            Triple("calves", "السمانة", listOf("lower", "legs"))
+        )
+        val zones = zoneGroups.map { (key, label, cover) ->
+            val last = i.sessions.filter { it.group in cover }.minByOrNull { it.hoursAgo }
+            if (last == null) {
+                ZoneRecovery(key, label, null, -1, "unknown")
+            } else {
+                val window = if (key in listOf("quads", "hamstrings", "glutes", "calves")) 72.0 else 48.0
+                val factor = last.minutes?.let { (it / 60.0).coerceIn(0.7, 1.6) } ?: 1.0
+                val hours = last.hoursAgo.coerceAtLeast(0.0)
+                val pct = clip(hours / (window * factor) * 100)
+                val state = when {
+                    pct >= 85.0 -> "ready"
+                    pct >= 40.0 -> "recovering"
+                    else -> "not"
+                }
+                ZoneRecovery(key, label, hours, pct.roundToInt(), state)
+            }
+        }
+
+        // ---- سقف المجهود: من سجله هو، مش رقم ثابت من برة ----
+        // السقف = متوسط حمله في آخر 14 يوم × 1.25، بحد أدنى 60 وبحد أقصى 100.
+        val hist = i.loadHistory.filter { it > 0.0 }.takeLast(14)
+        val exertionCeiling = if (hist.size < 3) 100
+        else (hist.average() * 1.25).coerceIn(60.0, 100.0).roundToInt()
+        val exertion = today?.roundToInt() ?: -1
+
         // ---- التوصية: علوي ولا سفلي من اللي استشفى فعلًا، مش بالتبديل ----
         var recText = rec
         var whyText = why
@@ -435,6 +488,10 @@ object EnergyEngine {
             groups = groups,
             predict = predict,
             predictStartHour = i.hourNow.toInt(),
+            sleepScore = sleep?.roundToInt() ?: -1,
+            exertion = exertion,
+            exertionCeiling = exertionCeiling,
+            zones = zones,
             activityClass = when {
                 today == null -> "unknown"
                 today < 10 -> "none"
