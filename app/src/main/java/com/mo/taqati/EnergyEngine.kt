@@ -51,10 +51,23 @@ object EnergyEngine {
         val pain: String = "none",
         val lastStrength: String = "none",
         val minutesAwake: Double = 300.0,
-        val hourNow: Double = 12.0
+        val hourNow: Double = 12.0,
+        val sessions: List<Session> = emptyList()
     )
 
     data class Part(val key: String, val label: String, val source: String, val value: Int)
+
+    /** جلسة تمرين مسجّلة: المجموعة العضلية وكام ساعة عدّت عليها. */
+    data class Session(val group: String, val hoursAgo: Double, val minutes: Double? = null)
+
+    /** استشفاء مجموعة عضلية: نسبة تقديرية من وقت الجلسة، وجاهزة للتمرين ولا لأ. */
+    data class GroupRecovery(
+        val key: String,
+        val label: String,
+        val hoursSince: Double,
+        val recovery: Int,
+        val ready: Boolean
+    )
 
     data class Out(
         val available: Int,
@@ -88,7 +101,12 @@ object EnergyEngine {
         val proteinG: Double?,
         val waterL: Double?,
         val loadPoints: Int,
-        val activityClass: String
+        val activityClass: String,
+        val readiness: Int,
+        val readinessParts: List<Part>,
+        val groups: List<GroupRecovery>,
+        val predict: List<Int>,
+        val predictStartHour: Int
     )
 
     private fun clip(v: Double) = v.coerceIn(0.0, 100.0)
@@ -179,6 +197,80 @@ object EnergyEngine {
             part("recovery_body", "تعبك وآلامك وإجهادك", "manual", body, 0.15)
         ))
 
+        // ---- الاستعداد البدني: "أقدر أشيل حديد النهارده؟" ----
+        // رقم مستقل عن الطاقة المتاحة: الوزن الأكبر للحمل التراكمي والجسم، مش للنوم،
+        // وما بيدخلش في المؤشر العام ولا في الطاقة المتاحة.
+        val readinessLoad = strain?.let { clip(100 - it) }
+        val readiness = mix(listOf(
+            sleep to 0.30,
+            hrv to 0.20,
+            rhr to 0.15,
+            readinessLoad to 0.20,
+            body to 0.15
+        ))
+        val readinessParts = listOf(
+            Part(
+                "readiness_sleep", "النوم",
+                if (sleep == null) "none" else i.sleepSource,
+                if (sleep == null) -1 else clip(sleep).roundToInt()
+            ),
+            Part(
+                "readiness_hrv", "HRV مقارنة بمتوسطك",
+                if (hrv == null) "none" else "measured",
+                if (hrv == null) -1 else hrv.roundToInt()
+            ),
+            Part(
+                "readiness_rhr", "نبض الراحة مقارنة بمتوسطك",
+                if (rhr == null) "none" else "measured",
+                if (rhr == null) -1 else rhr.roundToInt()
+            ),
+            Part(
+                "readiness_load", "الحمل التراكمي",
+                if (readinessLoad == null) "none" else "estimate",
+                if (readinessLoad == null) -1 else readinessLoad.roundToInt()
+            ),
+            Part(
+                "readiness_body", "تعبك وآلامك وإجهادك",
+                if (body == null) "none" else "manual",
+                if (body == null) -1 else body.roundToInt()
+            )
+        )
+
+        // ---- استشفاء كل مجموعة عضلية من الجلسات المسجّلة ----
+        // النافذة ساعات استشفاء تقريبية: علوي 48، رجل 72، وبتتوسّع لو الجلسة كانت أطول.
+        val groupWindows = listOf(
+            "upper" to 48.0, "push" to 48.0, "pull" to 48.0,
+            "lower" to 72.0, "legs" to 72.0
+        )
+        val groupLabels = mapOf(
+            "upper" to "الجزء العلوي", "push" to "دفع", "pull" to "سحب",
+            "lower" to "الرجل", "legs" to "الرجل"
+        )
+        val groups = ArrayList<GroupRecovery>()
+        for ((key, window) in groupWindows) {
+            val last = i.sessions.filter { it.group == key }.minByOrNull { it.hoursAgo } ?: continue
+            val factor = last.minutes?.let { (it / 60.0).coerceIn(0.7, 1.6) } ?: 1.0
+            val hours = last.hoursAgo.coerceAtLeast(0.0)
+            val pct = clip(hours / (window * factor) * 100)
+            groups.add(GroupRecovery(key, groupLabels[key] ?: key, hours, pct.roundToInt(), pct >= 85.0))
+        }
+        fun familyKeys(family: String) =
+            if (family == "upper") listOf("upper", "push", "pull") else listOf("lower", "legs")
+
+        /** true = كل المجموعات المسجّلة في العائلة استشفت، false = واحدة لسه، null = مفيش تسجيل. */
+        fun familyReady(family: String): Boolean? {
+            val found = groups.filter { it.key in familyKeys(family) }
+            if (found.isEmpty()) return null
+            return found.all { it.ready }
+        }
+
+        /** أضعف مجموعة في العائلة هي اللي بتحكم جاهزيتها. */
+        fun familyRecovery(family: String): Int? {
+            val found = groups.filter { it.key in familyKeys(family) }
+            if (found.isEmpty()) return null
+            return found.minOf { it.recovery }
+        }
+
         // ---- الوقود: المتناول مقابل حصته لحد الساعة، مع سقف لما يعدّي احتياج اليوم ----
         // أرضية 0.35 عشان فطار عادي مش يتحسب إنه زيادة على الجدول
         val dayShare = ((i.hourNow - 7) / 14).coerceIn(0.35, 1.0)
@@ -242,11 +334,39 @@ object EnergyEngine {
                 "تمارين مقاومة ثقيلة" to "التعافي والوقود والطاقة كويسين."
             else -> "تمارين مقاومة متوسطة" to "تعافيك كويس، من غير ما توصل للفشل العضلي."
         }
-        val focus = if (rec.startsWith("تمارين")) when {
-            i.pain == "upper" || i.lastStrength == "upper" -> " (سفلي)"
-            i.pain == "lower" || i.lastStrength == "lower" -> " (علوي)"
-            else -> ""
-        } else ""
+        // ---- التوصية: علوي ولا سفلي من اللي استشفى فعلًا، مش بالتبديل ----
+        var recText = rec
+        var whyText = why
+        var focus = ""
+        if (rec.startsWith("تمارين")) {
+            val upReady = familyReady("upper")
+            val loReady = familyReady("lower")
+            val upPct = familyRecovery("upper")
+            val loPct = familyRecovery("lower")
+            if (upReady == null && loReady == null) {
+                // مفيش جلسات مسجّلة: نفس القاعدة القديمة (آلامك وآخر تمرين)
+                focus = when {
+                    i.pain == "upper" || i.lastStrength == "upper" -> " (سفلي)"
+                    i.pain == "lower" || i.lastStrength == "lower" -> " (علوي)"
+                    else -> ""
+                }
+            } else if (upReady == true || loReady == true) {
+                val upperOk = upReady == true
+                val lowerOk = loReady == true
+                focus = if (upperOk && lowerOk) {
+                    if ((loPct ?: 0) > (upPct ?: 0)) " (سفلي)" else " (علوي)"
+                } else if (upperOk) " (علوي)" else " (سفلي)"
+                whyText = why + " " + if (focus == " (سفلي)")
+                    "الرجل استشفت " + (loPct ?: 0) + "%."
+                else "الجزء العلوي استشفى " + (upPct ?: 0) + "%."
+            } else {
+                // فيه جلسات مسجّلة ولسه مفيش مجموعة وصلت 85%
+                recText = "إطالات واستشفاء"
+                whyText = "مجموعاتك لسه بتستشفى (" +
+                    groups.joinToString(" · ") { it.label + " " + it.recovery + "%" } +
+                    "). المقاومة بتبدأ عند 85%."
+            }
+        }
 
         // ---- الثقة: نسبة الأوزان المتوفرة، مقسمة حسب مصدرها ----
         val totalW = cov.sumOf { it.second }
@@ -262,6 +382,11 @@ object EnergyEngine {
         val hours = (i.minutesAwake / 60).toInt().coerceIn(1, 18)
         val chart = if (available == null) emptyList<Int>()
         else (0..hours).map { clip(available + (hours - it) * 2.5).roundToInt() }
+
+        // ---- توقع الساعات الجاية: امتداد لنفس ميل المنحنى، وموسوم تقدير في الصفحة ----
+        // بيبدأ من الرقم الحالي نفسه، فمفيش قفزة بين المقاس والمتوقع.
+        val predict = if (available == null) emptyList()
+        else (0..4).map { clip(available - it * 2.5).roundToInt() }
 
         // ---- السعرات المحروقة: قياس من Health Connect أو تقدير موسوم ----
         val bmr = i.weightKg?.let { w -> 10.0 * w + 6.25 * HEIGHT_CM - 5.0 * AGE + 5.0 }
@@ -280,8 +405,8 @@ object EnergyEngine {
             load = today?.roundToInt() ?: -1,
             strain = strain?.roundToInt() ?: -1,
             overall = overall?.roundToInt() ?: -1,
-            rec = rec + focus,
-            why = why,
+            rec = recText + focus,
+            why = whyText,
             measured = measured,
             manual = manual,
             estimate = estimate,
@@ -305,6 +430,11 @@ object EnergyEngine {
             proteinG = i.proteinG,
             waterL = i.waterL,
             loadPoints = today?.roundToInt() ?: -1,
+            readiness = readiness?.roundToInt() ?: -1,
+            readinessParts = readinessParts,
+            groups = groups,
+            predict = predict,
+            predictStartHour = i.hourNow.toInt(),
             activityClass = when {
                 today == null -> "unknown"
                 today < 10 -> "none"
