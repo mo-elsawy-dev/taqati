@@ -3,7 +3,7 @@ android {
     namespace = "com.mo.taqati"
     compileSdk = 36
     buildToolsVersion = "36.0.0"
-    defaultConfig { applicationId = "com.mo.taqati"; minSdk = 28; targetSdk = 36; versionCode = 9; versionName = "5.0" }
+    defaultConfig { applicationId = "com.mo.taqati"; minSdk = 28; targetSdk = 36; versionCode = 11; versionName = "6.0" }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
 }
 kotlin { jvmToolchain(17) }
