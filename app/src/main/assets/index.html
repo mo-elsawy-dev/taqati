@@ -6,10 +6,10 @@
 <title>طاقتي</title>
 <style>
 :root{
-  --bg:#08090a;--card:#121316;--card-hi:#16181c;--line:rgba(255,255,255,.07);
-  --ink:#eceef1;--mute:#8b8f99;--track:rgba(255,255,255,.075);
-  --good:#4aa87c;--warn:#c39a4e;--bad:#c4605b;--acc:#7f9cc9;
-  --t-plan:#6f9c8b;--t-scores:#8f8ac2;--t-chart:#6f8fbd;--t-body:#b4818c;--t-food:#b39355;--t-health:#5e9c99;--t-sleep:#8288bd;--t-battery:#b39a4b;
+  --bg:#050607;--card:#0f1113;--card-hi:#141719;--line:rgba(255,255,255,.06);
+  --ink:#eef1f3;--mute:#878d95;--track:rgba(255,255,255,.05);
+  --good:#3ce79a;--warn:#ffb64a;--bad:#ff6069;--acc:#6fa8ff;
+  --t-plan:#48e0a0;--t-scores:#a892ff;--t-chart:#63a4ff;--t-body:#ff8fa8;--t-food:#ffc44d;--t-health:#3fe0d0;--t-sleep:#8fa4ff;--t-battery:#ffd166;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box}
@@ -20,26 +20,69 @@ main{max-width:520px;margin:auto;padding:0 14px 40px}
 header{text-align:center;padding:22px 0 4px}
 .hero-label{color:var(--mute);font-size:14px;letter-spacing:.2px}
 .gauge-wrap{position:relative;width:196px;height:196px;margin:10px auto 2px}
-.gauge{width:196px;height:196px;transform:rotate(-90deg)}
-.gauge circle{fill:none;stroke-linecap:round}
-.gauge .gtrack{stroke:rgba(255,255,255,.06);stroke-width:11}
-.gauge .gval{stroke:var(--c,var(--acc));stroke-width:11;transition:stroke-dashoffset .5s ease,stroke .3s ease}
+.gauge{width:196px;height:196px}
+.gauge circle,.gauge path{fill:none;stroke-linecap:round}
+.gauge .gtrack{stroke:rgba(255,255,255,.045);stroke-width:16}
+.gauge .gval{stroke:var(--c,var(--acc));stroke-width:16;transition:stroke-dashoffset .5s ease,stroke .3s ease}
+.gauge .gglow{stroke-width:16;opacity:.75;filter:url(#gglowf);transition:stroke-dashoffset .5s ease}
+.gauge .gdot{filter:none}
+.hdot{position:absolute;left:0;top:0;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:#fff;box-shadow:0 0 14px 4px var(--c,var(--acc)),0 0 4px 1px #fff;pointer-events:none;transition:left .45s ease,top .45s ease,box-shadow .3s ease}
 .gauge-mid{position:absolute;inset:0;display:grid;place-content:center;gap:0}
-#avail{font-size:56px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--c,var(--acc))}
-.gauge-mid small{display:block;color:var(--mute);font-size:11px;margin-top:4px}
-#availTag{font-size:14px;color:var(--ink);margin-top:4px}
+#avail{font-size:56px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--c,var(--acc));text-shadow:0 0 26px var(--c,var(--acc))}
+.gauge-mid small{display:block;color:var(--mute);font-size:10.5px;margin-top:3px;letter-spacing:.4px}
+#availTag{font-size:13px;color:var(--c,var(--acc));margin-top:3px;font-weight:600;line-height:1.2;padding:0 14px}
 .hero-note{color:var(--mute);font-size:12px;margin:6px 6px 0;line-height:1.5}
 .chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
 .chip{font-size:12px;color:var(--mute);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:99px;padding:3px 9px}
 .chip b{color:var(--ink);font-weight:600}
+/* ---------- rings row ---------- */
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 0}
+.mini{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--card-hi),var(--card));border:1px solid var(--line);border-radius:18px;padding:12px 8px 10px;text-align:center}
+.mini::before{content:'';position:absolute;inset:0;background:radial-gradient(90% 70% at 50% 0%,var(--tint) 0%,transparent 65%);opacity:.16;pointer-events:none}
+.mini>*{position:relative;z-index:1}
+.mwrap{position:relative;width:104px;height:104px;margin:0 auto}
+.mwrap svg{width:104px;height:104px;transform:rotate(-90deg)}
+.mwrap .gtrack{stroke:rgba(255,255,255,.055);stroke-width:9}
+.mwrap .gval{stroke:var(--rc,var(--acc));stroke-width:9;transition:stroke-dashoffset .4s ease;filter:drop-shadow(0 0 6px var(--rc,var(--acc)))}
+.mnum{position:absolute;inset:0;display:grid;place-content:center;gap:0}
+.mnum b{font-size:27px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--rc,var(--ink));text-shadow:0 0 16px var(--rc,var(--acc))}
+.mnum span{display:block;font-size:10px;color:var(--mute);margin-top:4px;line-height:1.2}
+.mini h3{font-size:12.5px;margin:7px 0 0;color:var(--ink);font-weight:600}
+.mini p{font-size:10.5px;color:var(--mute);margin:2px 0 0;line-height:1.35}
+/* ---------- exertion ---------- */
+.ex{display:flex;align-items:center;gap:14px}
+.exring{position:relative;width:124px;height:124px;flex:none}
+.exring svg{width:124px;height:124px;transform:rotate(-90deg)}
+.exring .gtrack{stroke:rgba(255,255,255,.055);stroke-width:10}
+.exring .gval{stroke:var(--t-battery);stroke-width:10;transition:stroke-dashoffset .4s ease;filter:drop-shadow(0 0 7px var(--t-battery))}
+.exring .exnum{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.exring .exnum b{font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--ink);text-shadow:0 0 18px var(--t-battery)}
+.exring .exnum small{display:block;font-size:10.5px;color:var(--mute);margin-top:2px;font-variant-numeric:tabular-nums};direction:ltr;unicode-bidi:isolate
+.extext{flex:1;min-width:0}
+.extext p{margin:0;font-size:12.5px;color:var(--mute);line-height:1.55}
+/* ---------- body map ---------- */
+.bmap{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:2px}
+.bmap svg{width:100%;height:auto;display:block}
+.bfig{text-align:center}
+.bfig span{display:block;font-size:10.5px;color:var(--mute);margin-top:2px}
+.bzone{stroke:rgba(255,255,255,.16);stroke-width:.9;transition:fill .2s ease}
+.bzone.ready{fill:rgba(60,231,154,.8)}
+.bzone.recovering{fill:rgba(255,182,74,.8)}
+.bzone.not{fill:rgba(255,96,105,.8)}
+.bzone.unknown{fill:rgba(255,255,255,.09)}
+.bzone.sel{stroke:#fff;stroke-width:1.7}
+.bfigure{fill:rgba(255,255,255,.07);stroke:rgba(255,255,255,.10);stroke-width:.8}
+.bcap{font-size:12.5px;color:var(--ink);margin-top:8px;min-height:18px}
+.blegend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--mute);margin-top:6px}
+.blegend i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-inline-end:4px;vertical-align:middle}
 /* ---------- cards ---------- */
 .card{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--card-hi),var(--card));
   border-radius:20px;padding:14px 16px;margin:12px 0;border:1px solid var(--line);--tint:var(--acc)}
-.card::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 80% at 100% 0%,var(--tint) 0%,transparent 62%);opacity:.10;pointer-events:none}
+.card::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 80% at 100% 0%,var(--tint) 0%,transparent 62%);opacity:.14;pointer-events:none}
 .card>*{position:relative;z-index:1}
 .crow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
 .crow h2{font-size:15px;margin:0;color:var(--ink);font-weight:600;flex:1;min-width:0}
-.cico{width:20px;height:20px;color:var(--tint);flex:none;opacity:.95}
+.cico{width:20px;height:20px;color:var(--tint);flex:none;opacity:1;filter:drop-shadow(0 0 7px var(--tint))}
 [data-card=plan]{--tint:var(--t-plan)}
 [data-card=scores]{--tint:var(--t-scores)}
 [data-card=battery]{--tint:var(--t-battery)}
@@ -60,13 +103,13 @@ header{text-align:center;padding:22px 0 4px}
 .irow:first-child{border-top:0}
 .il{font-size:14px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ibar{height:5px;background:var(--track);border-radius:99px;overflow:hidden;direction:rtl}
-.ibar i{display:block;height:100%;width:0;border-radius:99px;transition:width .4s ease}
+.ibar i{display:block;height:100%;width:0;border-radius:99px;transition:width .4s ease;box-shadow:0 0 8px currentColor}
 .iv{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;text-align:end}
 .ibadge{font-size:10px;border-radius:5px;padding:1px 5px;border:1px solid var(--line);color:var(--mute);text-align:center;white-space:nowrap}
-.ibadge.measured{color:var(--good);border-color:rgba(74,168,124,.35)}
-.ibadge.manual{color:var(--warn);border-color:rgba(195,154,78,.35)}
-.ibadge.estimate{color:var(--acc);border-color:rgba(127,156,201,.35)}
-.ibadge.none{color:var(--bad);border-color:rgba(196,96,91,.35)}
+.ibadge.measured{color:var(--good);border-color:rgba(60,231,154,.38)}
+.ibadge.manual{color:var(--warn);border-color:rgba(255,182,74,.38)}
+.ibadge.estimate{color:var(--acc);border-color:rgba(111,168,255,.38)}
+.ibadge.none{color:var(--bad);border-color:rgba(255,96,105,.38)}
 details{margin-top:4px}
 summary{cursor:pointer;color:var(--mute);font-size:12.5px;list-style:none;padding:6px 0}
 summary::-webkit-details-marker{display:none}
@@ -79,7 +122,7 @@ summary::before{content:'▾ ';display:inline-block}
 .src.estimate{color:var(--acc);border-color:rgba(127,156,201,.35)}
 .src.none{color:var(--bad);border-color:rgba(196,96,91,.35)}
 /* ---------- recommendation ---------- */
-#rec{font-size:19px;font-weight:700;color:var(--ink);margin:0 0 4px;line-height:1.4;padding-inline-start:10px;border-inline-start:3px solid var(--tint)}
+#rec{font-size:19px;font-weight:700;color:var(--ink);margin:0 0 4px;line-height:1.4;padding-inline-start:10px;border-inline-start:3px solid var(--tint);box-shadow:-3px 0 12px -4px var(--tint)}
 #why{color:var(--mute);font-size:13.5px;margin:0;padding-inline-start:13px}
 /* ---------- readiness ---------- */
 .rdhead{display:flex;align-items:center;gap:14px}
@@ -97,9 +140,9 @@ summary::before{content:'▾ ';display:inline-block}
 .gname{font-size:14px}
 .gname small{display:block;color:var(--mute);font-size:11.5px}
 .gbar{height:5px;background:var(--track);border-radius:99px;overflow:hidden;direction:rtl}
-.gbar i{display:block;height:100%;width:0;border-radius:99px}
+.gbar i{display:block;height:100%;width:0;border-radius:99px;box-shadow:0 0 8px currentColor}
 .gv{font-size:13px;font-variant-numeric:tabular-nums;text-align:end;color:var(--mute)}
-.gready{font-size:10px;border-radius:5px;padding:1px 5px;border:1px solid var(--line);color:var(--good);border-color:rgba(74,168,124,.35);white-space:nowrap}
+.gready{font-size:10px;border-radius:5px;padding:1px 5px;border:1px solid rgba(60,231,154,.4);color:var(--good);white-space:nowrap}
 .gready.wait{color:var(--warn);border-color:rgba(195,154,78,.35)}
 /* ---------- chart ---------- */
 #chart{width:100%;height:168px;display:block;margin:2px 0 0;touch-action:none}
@@ -156,14 +199,44 @@ body[data-sheet=open] #sheet{transform:translateY(0)}
   <div class="hero-label">الطاقة المتاحة الآن</div>
   <div class="gauge-wrap">
     <svg class="gauge" viewBox="0 0 196 196" aria-hidden="true">
+      <defs>
+        <filter id="gglowf" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="7.5"/></filter>
+        <radialGradient id="gdothalo">
+          <stop offset="0" stop-color="#fff" stop-opacity=".55"></stop>
+          <stop offset="55%" stop-color="#fff" stop-opacity=".18"></stop>
+          <stop offset="1" stop-color="#fff" stop-opacity="0"></stop>
+        </radialGradient>
+        <linearGradient id="garc" x1="0" y1="0" x2="1" y2="1">
+          <stop id="gs1" offset="0" stop-color="#4aa87c" stop-opacity=".5"></stop>
+          <stop id="gs2" offset="1" stop-color="#4aa87c"></stop>
+        </linearGradient>
+      </defs>
       <circle class="gtrack" cx="98" cy="98" r="86"></circle>
-      <circle class="gval" id="gring" cx="98" cy="98" r="86" stroke-dasharray="540.4" stroke-dashoffset="540.4"></circle>
+      <path class="gglow" id="gglow" stroke="url(#garc)" d=""></path>
+      <path class="gval" id="gring" stroke="url(#garc)" d=""></path>
+
     </svg>
-    <div class="gauge-mid"><div id="avail">--</div><small>من 100</small></div>
+    <div class="hdot" id="hdot"></div>
+    <div class="gauge-mid"><div id="avail">--</div><div id="availTag">محتاج مزامنة أو إدخال بياناتك الأول</div><small>من 100</small></div>
   </div>
-  <div id="availTag">محتاج مزامنة أو إدخال بياناتك الأول</div>
   <div class="hero-note">الطاقة المتاحة = طاقتك دلوقتي على مدار اليوم. مش قياس مباشر لطاقة الجسم.</div>
   <div class="chips" id="chips"></div>
+  <div class="duo">
+    <div class="mini" style="--tint:var(--t-sleep)">
+      <div class="mwrap"><svg viewBox="0 0 104 104" aria-hidden="true">
+        <circle class="gtrack" cx="52" cy="52" r="45"></circle>
+        <circle class="gval" id="ringSleep" cx="52" cy="52" r="45" stroke-dasharray="282.7" stroke-dashoffset="282.7"></circle>
+      </svg><div class="mnum"><b id="vSleep">—</b><span id="sSleep">النوم</span></div></div>
+      <h3>النوم</h3><p>كام نمت وقوة النوم</p>
+    </div>
+    <div class="mini" style="--tint:var(--t-scores)">
+      <div class="mwrap"><svg viewBox="0 0 104 104" aria-hidden="true">
+        <circle class="gtrack" cx="52" cy="52" r="45"></circle>
+        <circle class="gval" id="ringReady" cx="52" cy="52" r="45" stroke-dasharray="282.7" stroke-dashoffset="282.7"></circle>
+      </svg><div class="mnum"><b id="vReady">—</b><span id="sReady">الاستعداد</span></div></div>
+      <h3>الاستعداد</h3><p>تقدر تشيل حديد النهارده؟</p>
+    </div>
+  </div>
 </header>
 <div id="cards"></div>
 <p><small>الأرقام تقديرات مبنية على مؤشرات متعددة وليست قياسًا طبيًا. أوقف التمرين واستشر طبيبًا عند ألم في الصدر أو دوخة أو ألم مستمر.</small></p>
@@ -187,7 +260,7 @@ body[data-sheet=open] #sheet{transform:translateY(0)}
     <div class="setting-title">إيه اللي بيتم قياسه فعلًا</div>
     <small>النوم والخطوات والمسافة والسعرات والتمارين ونبض الراحة و HRV والتغذية والترطيب بتتقرأ من Health Connect لما Samsung Health بيكتبها. الإجهاد ما لوش نوع بيانات في Health Connect، فبيدخل يدوي. التغذية والترطيب كمان فيهم إدخال يدوي لو مفيش تطبيق بيكتبهم. جلسات التمرين بتتسجل من التطبيق عشان استشفاء كل مجموعة عضلية.</small>
   </div>
-  <small>الإصدار 5.0</small>
+  <small>الإصدار 5.1</small>
 </div>
 <script>
 /* ================= الإدخال اليدوي ================= */
@@ -206,24 +279,30 @@ const ICO={
   sleep:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
   health:'<path d="M20.5 6.5a4.7 4.7 0 0 0-7-.6L12 7.4l-1.5-1.5a4.7 4.7 0 0 0-7 6.4L12 21l8.5-8.7a4.7 4.7 0 0 0 0-5.8z"/>'
 };
+const BODYMAP='<div class="bfig"><svg viewBox="0 0 120 168" aria-label="أمام"><ellipse class="bfigure" cx="60" cy="15" rx="9.5" ry="10.5"/><rect class="bfigure" x="56" y="24" width="8" height="6" rx="3"/><ellipse class="bzone shoulders" data-zone="shoulders" cx="41" cy="41" rx="8" ry="5.5"/><ellipse class="bzone shoulders" data-zone="shoulders" cx="79" cy="41" rx="8" ry="5.5"/><path class="bzone chest" data-zone="chest" d="M43 34 Q60 29 77 34 L78 50 Q60 55 42 50 Z"/><path class="bzone core" data-zone="core" d="M42 52 Q60 57 78 52 L74 68 Q60 73 46 68 Z"/><rect class="bzone arms" data-zone="arms" x="30" y="45" width="8.5" height="26" rx="4.2" transform="rotate(-7 34 58)"/><rect class="bzone arms" data-zone="arms" x="81.5" y="45" width="8.5" height="26" rx="4.2" transform="rotate(7 86 58)"/><rect class="bzone arms" data-zone="arms" x="26" y="71" width="7.5" height="24" rx="3.7" transform="rotate(-4 30 83)"/><rect class="bzone arms" data-zone="arms" x="86.5" y="71" width="7.5" height="24" rx="3.7" transform="rotate(4 90 83)"/><path class="bzone quads" data-zone="quads" d="M47 76 Q53 74 58 77 L56 118 Q52 121 47 118 Z"/><path class="bzone quads" data-zone="quads" d="M62 77 Q67 74 73 76 L73 118 Q68 121 64 118 Z"/><path class="bzone calves" data-zone="calves" d="M48 120 Q52 118 56 120 L54 150 Q52 153 49 150 Z"/><path class="bzone calves" data-zone="calves" d="M64 120 Q68 118 72 120 L71 150 Q68 153 66 150 Z"/><path class="bfigure" d="M48 152 Q52 151 55 153 L54 159 Q51 161 48 158 Z"/><path class="bfigure" d="M65 153 Q68 151 72 152 L72 158 Q69 161 66 159 Z"/></svg><span>أمام</span></div><div class="bfig"><svg viewBox="0 0 120 168" aria-label="خلف"><ellipse class="bfigure" cx="60" cy="15" rx="9.5" ry="10.5"/><rect class="bfigure" x="56" y="24" width="8" height="6" rx="3"/><ellipse class="bzone shoulders" data-zone="shoulders" cx="41" cy="41" rx="8" ry="5.5"/><ellipse class="bzone shoulders" data-zone="shoulders" cx="79" cy="41" rx="8" ry="5.5"/><path class="bzone back" data-zone="back" d="M43 34 Q60 29 77 34 L78 60 Q60 66 42 60 Z"/><ellipse class="bzone glutes" data-zone="glutes" cx="52" cy="72" rx="8" ry="6"/><ellipse class="bzone glutes" data-zone="glutes" cx="68" cy="72" rx="8" ry="6"/><rect class="bzone arms" data-zone="arms" x="30" y="45" width="8.5" height="26" rx="4.2" transform="rotate(-7 34 58)"/><rect class="bzone arms" data-zone="arms" x="81.5" y="45" width="8.5" height="26" rx="4.2" transform="rotate(7 86 58)"/><rect class="bzone arms" data-zone="arms" x="26" y="71" width="7.5" height="24" rx="3.7" transform="rotate(-4 30 83)"/><rect class="bzone arms" data-zone="arms" x="86.5" y="71" width="7.5" height="24" rx="3.7" transform="rotate(4 90 83)"/><path class="bzone hamstrings" data-zone="hamstrings" d="M47 76 Q53 74 58 77 L56 118 Q52 121 47 118 Z"/><path class="bzone hamstrings" data-zone="hamstrings" d="M62 77 Q67 74 73 76 L73 118 Q68 121 64 118 Z"/><path class="bzone calves" data-zone="calves" d="M48 120 Q52 118 56 120 L54 150 Q52 153 49 150 Z"/><path class="bzone calves" data-zone="calves" d="M64 120 Q68 118 72 120 L71 150 Q68 153 66 150 Z"/><path class="bfigure" d="M48 152 Q52 151 55 153 L54 159 Q51 161 48 158 Z"/><path class="bfigure" d="M65 153 Q68 151 72 152 L72 158 Q69 161 66 159 Z"/></svg><span>خلف</span></div>';
 function ico(name){return '<svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ICO[name]||'')+'</svg>'}
 
 const CARDS=[
 {id:'plan',tint:'var(--t-plan)',ico:'plan',title:'تمرين النهارده',html:
  '<div id="rec">—</div><p id="why">محتاج مزامنة أو إدخال بياناتك الأول.</p>'},
-{id:'ready',tint:'var(--t-scores)',ico:'ready',title:'الاستعداد البدني',html:
- '<div class="rdhead"><div class="rdring"><svg viewBox="0 0 86 86" aria-hidden="true">'+
-   '<circle class="gtrack" cx="43" cy="43" r="37"></circle>'+
-   '<circle class="gval" id="rring" cx="43" cy="43" r="37" stroke-dasharray="232.5" stroke-dashoffset="232.5"></circle>'+
- '</svg><span id="v-ready">--</span></div>'+
- '<div class="rdtext"><p><b>الاستعداد</b> = تقدر تشيل حديد النهارده ولا لأ؟ مبني على نومك و HRV ونبض راحتك والحمل المتراكم وإحساسك.</p>'+
- '<p><b>الطاقة المتاحة</b> = طاقتك دلوقتي على مدار اليوم، وبتتغير مع الساعة والأكل.</p></div></div>'+
- '<details><summary>إزاي اتحسب الاستعداد</summary><div id="rparts"></div></details>'},
+{id:'exertion',tint:'var(--t-battery)',ico:'battery',title:'المجهود النهارده',html:
+ '<div class="ex"><div class="exring"><svg viewBox="0 0 124 124" aria-hidden="true">'+
+   '<circle class="gtrack" cx="62" cy="62" r="54"></circle>'+
+   '<circle class="gval" id="ringEx" cx="62" cy="62" r="54" stroke-dasharray="339.3" stroke-dashoffset="339.3"></circle>'+
+ '</svg><div class="exnum"><b id="vEx">—</b><small id="vExFrac">— / —</small></div></div>'+
+ '<div class="extext"><p id="exNote">مجهودك النهارده مقارنة بسقفك اليومي.</p></div></div>'},
+{id:'muscles',tint:'var(--t-body)',ico:'muscles',title:'خريطة الجسم',html:
+ '<div class="bmap" id="bmap">'+BODYMAP+'</div>'+
+ '<div class="blegend"><span><i style="background:rgba(74,168,124,.85)"></i>جاهزة</span>'+
+ '<span><i style="background:rgba(195,154,78,.85)"></i>بتستشفى</span>'+
+ '<span><i style="background:rgba(196,96,91,.85)"></i>لسه</span>'+
+ '<span><i style="background:rgba(255,255,255,.12)"></i>مفيش بيانات</span></div>'+
+ '<div class="bcap" id="bcap">اضغط أي منطقة تعرف كام ساعة عدّت على آخر جلسة لها.</div>'+
+ '<details><summary>الأرقام لكل مجموعة</summary><div id="groups"></div></details>'},
 {id:'scores',tint:'var(--t-scores)',ico:'scores',title:'المؤشرات',html:
  '<div class="itab" id="itab"></div>'+
  '<details><summary>إزاي اتحسب كل مؤشر</summary><div id="parts"></div></details>'},
-{id:'muscles',tint:'var(--t-body)',ico:'muscles',title:'استشفاء المجموعات العضلية',html:
- '<div id="groups"><div class="grow"><span class="gname">لسه مفيش جلسات مسجّلة<small>سجّل تمرينك من كارت «جلسات التمرين» تحت</small></span><span class="gbar"><i></i></span><span class="gv">—</span></div></div>'},
+
 {id:'battery',tint:'var(--t-battery)',ico:'battery',title:'رصيد الطاقة (تقدير)',html:
  '<div class="itab" id="btab"></div>'+
  '<svg id="bchart" viewBox="0 0 320 90" preserveAspectRatio="none" aria-label="رصيد الطاقة خلال اليوم"></svg>'+
@@ -325,6 +404,59 @@ function row(label,v,src,neutral){
     '<span class="iv" style="color:'+col+'">'+(has?v:'—')+'</span>'+badge(src)+'</div>';
 }
 
+/* قوس الهيرو: تدرّج على لون المستوى، توهّج حواليه، ونقطة مضيئة عند آخر القوس */
+function heroArc(a){
+  const col=a>=65?'#4aa87c':a>=40?'#c39a4e':'#c4605b';
+  const g1=$('gs1'),g2=$('gs2');
+  if(g1)g1.setAttribute('stop-color',col);
+  if(g2)g2.setAttribute('stop-color',col);
+  const ringEl=$('gring'),glow=$('gglow');
+  const R=86,CX=98,CY=98;
+  const p=Math.max(0,Math.min(100,a))/100;
+  const start=-Math.PI/2, end=start+2*Math.PI*p;
+  const x1=(CX+R*Math.cos(start)).toFixed(2), y1=(CY+R*Math.sin(start)).toFixed(2);
+  const x2=(CX+R*Math.cos(end)).toFixed(2), y2=(CY+R*Math.sin(end)).toFixed(2);
+  const large=p>0.5?1:0;
+  // قوس واحد متصل من فوق مع عقارب الساعة، فطرف القوس ونقطة النهاية معروفين بالظبط
+  const d=p>=0.999
+    ? 'M '+CX+' '+(CY-R)+' A '+R+' '+R+' 0 1 1 '+(CX-0.01)+' '+(CY-R)
+    : 'M '+x1+' '+y1+' A '+R+' '+R+' 0 '+large+' 1 '+x2+' '+y2;
+  if(ringEl){ringEl.setAttribute('d',d);ringEl.style.stroke='url(#garc)';}
+  if(glow){glow.setAttribute('d',d);glow.style.stroke='url(#garc)';glow.style.display='';}
+  // النقطة المضيئة على آخر القوس: عنصر HTML بإحداثيات الصندوق، مش جوه الـSVG
+  const hd=$('hdot');
+  if(hd){
+    const th=-Math.PI/2+2*Math.PI*p;
+    hd.style.left=(98+86*Math.cos(th))+'px';
+    hd.style.top=(98+86*Math.sin(th))+'px';
+    hd.style.display=p>0.02?'':'none';
+  }
+}
+
+/* دايرة صغيرة: رقم في النص وكلمة حالة تحته */
+function miniRing(key,v,word){
+  const val=(v==null||v<0)?-1:v;
+  const num=$('v'+key),st=$('s'+key),el=$('ring'+key);
+  if(num){num.textContent=val<0?'—':val;num.style.color=val<0?'var(--mute)':tone(val);}
+  if(st)st.textContent=word;
+  const wrap=el?el.closest('.mini'):null;
+  if(wrap)wrap.style.setProperty('--rc',val<0?'var(--mute)':tone(val));
+  if(el){el.style.stroke=val<0?'var(--mute)':'var(--rc)';}
+  ring(el,val,282.7);
+}
+
+const STATE_AR={ready:'جاهزة',recovering:'بتستشفى',not:'لسه مرهقة',unknown:'مفيش بيانات'};
+document.addEventListener('click',function(e){
+  const el=e.target.closest&&e.target.closest('.bzone');
+  if(!el)return;
+  document.querySelectorAll('.bzone.sel').forEach(function(o){o.classList.remove('sel')});
+  el.classList.add('sel');
+  const cap=$('bcap');if(!cap)return;
+  const h=el.dataset.hours,label=el.dataset.label,st=STATE_AR[el.dataset.state]||'مفيش بيانات';
+  if(h===''){cap.textContent=label+': مفيش جلسة مسجّلة للمنطقة دي، فمش بنحسبها مستشفة.';}
+  else{cap.textContent=label+': '+st+' — عدّى '+h+' ساعة على آخر جلسة غطّتها.';}
+});
+
 function ring(el,v,circ){
   if(!el)return;
   const val=(v==null||v<0)?0:Math.max(0,Math.min(100,v));
@@ -338,6 +470,7 @@ function render(r){
   $('avail').textContent=a;
   document.documentElement.style.setProperty('--c',tone(a));
   ring($('gring'),a,540.4);
+  heroArc(a);
   $('availTag').textContent=a>=65?'طاقة جيدة للنهارده':a>=40?'طاقة متوسطة':'طاقة منخفضة — اسمع جسمك';
   const chips=[];
   if(r.recovery>=0)chips.push('التعافي <b>'+r.recovery+'</b>');
@@ -349,17 +482,33 @@ function render(r){
   $('rec').textContent=r.rec||'—';
   $('why').textContent=r.why||'';
 
-  // الاستعداد
-  const rd=(r.readiness==null||r.readiness<0)?-1:r.readiness;
-  $('v-ready').textContent=rd<0?'—':rd;
-  const rr=$('rring');
-  if(rr){document.querySelector('.rdring').style.setProperty('--rc',rd<0?'var(--mute)':tone(rd));ring(rr,rd,232.5);}
-  let rh='';
-  (r.readinessParts||[]).forEach(function(p){
-    rh+='<div class="part"><span>'+p.l+'</span><span class="src '+p.s+'">'+srcLabel(p.s)+'</span>'+
-        '<span class="pv">'+(p.v<0?'—':p.v)+'</span></div>';
+  // النوم والاستعداد: دايرتين صغيرين جنب بعض
+  miniRing('Sleep',r.sleepScore,r.sleepScore>=0?(r.sleepScore>=80?'نوم كافي':r.sleepScore>=60?'نوم متوسط':'نوم قليل'):'غير متاح');
+  miniRing('Ready',r.readiness,r.readiness>=0?(r.readiness>=75?'جاهز':r.readiness>=50?'متوسط':'محتاج راحة'):'غير متاح');
+
+  // المجهود: رقم من سقفه هو
+  const ex=(r.exertion==null||r.exertion<0)?-1:r.exertion;
+  const ceil=r.exertionCeiling||100;
+  $('vEx').textContent=ex<0?'—':ex;
+  $('vExFrac').textContent='\u2066'+(ex<0?'—':ex)+' / '+ceil+'\u2069';
+  ring($('ringEx'),ex<0?-1:Math.round(ex/ceil*100),339.3);
+  $('exNote').textContent=ex<0
+    ? 'لسه مفيش حركة مسجّلة النهارده.'
+    : 'مجهودك النهارده '+ex+' من سقف '+ceil+'، يعني '+Math.round(ex/ceil*100)+'% من سقفك. '+
+      'السقف من سجلك إنت: متوسط حملك في آخر 14 يوم ×1.25 (بحد أدنى 60). لو عدّيته يبقى يوم تقيل.';
+
+  // خريطة الجسم
+  const zs=r.zones||[];
+  const byKey={};
+  zs.forEach(function(z){byKey[z.k]=z});
+  document.querySelectorAll('.bzone').forEach(function(el){
+    const z=byKey[el.dataset.zone];
+    el.classList.remove('ready','recovering','not','unknown','sel');
+    el.classList.add(z?z.s:'unknown');
+    el.dataset.hours=(z&&z.h!=null)?z.h:'';
+    el.dataset.label=z?z.l:el.dataset.zone;
+    el.dataset.state=z?z.s:'unknown';
   });
-  $('rparts').innerHTML=rh||'<div class="part">مفيش بيانات كفاية لسه</div>';
 
   // المؤشرات كجدول
   let th='';
@@ -397,10 +546,11 @@ function render(r){
   }
 
   // تفاصيل أجزاء التعافي والوقود
-  const groups={recovery:'التعافي',fuel:'الوقود'};
+  const groups={recovery:'التعافي',readiness:'الاستعداد',fuel:'الوقود'};
   let h='';
   Object.keys(groups).forEach(function(g){
-    const list=(r.parts||[]).filter(function(p){return p.k.indexOf(g+'_')===0});
+    const pool=g==='readiness'?(r.readinessParts||[]):(r.parts||[]);
+    const list=pool.filter(function(p){return p.k.indexOf(g+'_')===0});
     if(!list.length)return;
     h+='<div style="margin:8px 0 2px;color:var(--ink);font-size:13px;font-weight:600">'+groups[g]+'</div>';
     list.forEach(function(p){
