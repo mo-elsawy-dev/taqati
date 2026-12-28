@@ -6,31 +6,40 @@
 <title>طاقتي</title>
 <style>
 :root{
-  --bg:#000;--card:#1b1c1f;--ink:#f3f3f5;--mute:#a4a7af;--track:#303238;
-  --good:#4fd19b;--mid:#f0b349;--low:#ff7b72;--acc:#6ea8ff;
-  --t-plan:#4fd19b;--t-scores:#a78bfa;--t-chart:#6ea8ff;--t-body:#ff8fa3;--t-food:#f0b349;--t-health:#4dd0c8;--t-sleep:#8f9bff;--t-battery:#f7c948;
+  --bg:#08090a;--card:#121316;--card-hi:#16181c;--line:rgba(255,255,255,.07);
+  --ink:#eceef1;--mute:#8b8f99;--track:rgba(255,255,255,.075);
+  --good:#4aa87c;--warn:#c39a4e;--bad:#c4605b;--acc:#7f9cc9;
+  --t-plan:#6f9c8b;--t-scores:#8f8ac2;--t-chart:#6f8fbd;--t-body:#b4818c;--t-food:#b39355;--t-health:#5e9c99;--t-sleep:#8288bd;--t-battery:#b39a4b;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--ink)}
 body{font:16px/1.6 system-ui,'Segoe UI',Roboto,'Noto Sans Arabic',sans-serif;-webkit-font-smoothing:antialiased}
-main{max-width:520px;margin:auto;padding:0 16px 40px}
-/* ---------- hero ---------- */
-header{text-align:center;padding:26px 0 10px}
-.hero-label{color:var(--mute);font-size:15px}
-#avail{font-size:92px;font-weight:700;line-height:1;margin:6px 0 2px;color:var(--c,var(--acc))}
-#availTag{font-size:13px;color:var(--mute)}
-#availBar{height:12px;background:var(--track);border-radius:99px;margin:14px 8px 8px;overflow:hidden}
-#availFill{height:100%;width:0;background:var(--c,var(--acc));border-radius:99px;transition:width .4s ease}
-.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
-.chip{font-size:12px;color:var(--mute);background:#1b1c1f;border:1px solid #2a2c31;border-radius:99px;padding:4px 10px}
+main{max-width:520px;margin:auto;padding:0 14px 40px}
+/* ---------- hero gauge ---------- */
+header{text-align:center;padding:22px 0 4px}
+.hero-label{color:var(--mute);font-size:14px;letter-spacing:.2px}
+.gauge-wrap{position:relative;width:196px;height:196px;margin:10px auto 2px}
+.gauge{width:196px;height:196px;transform:rotate(-90deg)}
+.gauge circle{fill:none;stroke-linecap:round}
+.gauge .gtrack{stroke:rgba(255,255,255,.06);stroke-width:11}
+.gauge .gval{stroke:var(--c,var(--acc));stroke-width:11;transition:stroke-dashoffset .5s ease,stroke .3s ease}
+.gauge-mid{position:absolute;inset:0;display:grid;place-content:center;gap:0}
+#avail{font-size:56px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums;color:var(--c,var(--acc))}
+.gauge-mid small{display:block;color:var(--mute);font-size:11px;margin-top:4px}
+#availTag{font-size:14px;color:var(--ink);margin-top:4px}
+.hero-note{color:var(--mute);font-size:12px;margin:6px 6px 0;line-height:1.5}
+.chips{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.chip{font-size:12px;color:var(--mute);background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:99px;padding:3px 9px}
 .chip b{color:var(--ink);font-weight:600}
 /* ---------- cards ---------- */
-.card{position:relative;overflow:hidden;background:var(--card);border-radius:24px;padding:16px 18px;margin:12px 0;border:1px solid rgba(127,127,127,.16);--tint:var(--acc)}
-.card::before{content:'';position:absolute;inset:0;background:var(--tint);opacity:.08;pointer-events:none}
-.card::after{content:'';position:absolute;top:0;bottom:0;inset-inline-start:0;width:4px;background:var(--tint);opacity:.9;pointer-events:none}
+.card{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--card-hi),var(--card));
+  border-radius:20px;padding:14px 16px;margin:12px 0;border:1px solid var(--line);--tint:var(--acc)}
+.card::before{content:'';position:absolute;inset:0;background:radial-gradient(120% 80% at 100% 0%,var(--tint) 0%,transparent 62%);opacity:.10;pointer-events:none}
 .card>*{position:relative;z-index:1}
-.card h2{font-size:16px;margin:0 0 10px;color:var(--tint);font-weight:600}
+.crow{display:flex;align-items:center;gap:8px;margin:0 0 10px}
+.crow h2{font-size:15px;margin:0;color:var(--ink);font-weight:600;flex:1;min-width:0}
+.cico{width:20px;height:20px;color:var(--tint);flex:none;opacity:.95}
 [data-card=plan]{--tint:var(--t-plan)}
 [data-card=scores]{--tint:var(--t-scores)}
 [data-card=battery]{--tint:var(--t-battery)}
@@ -39,81 +48,125 @@ header{text-align:center;padding:26px 0 10px}
 [data-card=food]{--tint:var(--t-food)}
 [data-card=health]{--tint:var(--t-health)}
 [data-card=sleep]{--tint:var(--t-sleep)}
-.handle{position:absolute;top:6px;inset-inline-end:6px;z-index:2;width:38px;height:38px;padding:0;border:0;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--tint);font-size:19px;line-height:1;opacity:.75;cursor:grab;touch-action:none}
-.handle:active{background:rgba(127,127,127,.18)}
-.card.dragging{z-index:60;transform:scale(1.02);box-shadow:0 18px 44px rgba(0,0,0,.55);margin:0}
-.spacer{border-radius:24px;border:2px dashed rgba(127,127,127,.4);margin:12px 0}
-/* ---------- score rows ---------- */
-.srow{display:flex;align-items:center;gap:10px;margin:12px 0}
-.sname{flex:1;min-width:0;font-size:15px}
-.sval{font-weight:700;font-size:20px;font-variant-numeric:tabular-nums;min-width:44px;text-align:end}
-.sbar{display:block;flex:2;height:8px;background:var(--track);border-radius:99px;overflow:hidden;direction:rtl}
-.sfill{display:block;height:100%;width:0;border-radius:99px;transition:width .4s ease}
-details{margin-top:6px}
-summary{cursor:pointer;color:var(--mute);font-size:13px;list-style:none}
+[data-card=ready]{--tint:var(--t-scores)}
+[data-card=muscles]{--tint:var(--t-body)}
+.handle{width:34px;height:34px;padding:0;border:0;border-radius:10px;display:grid;place-items:center;background:transparent;color:var(--mute);font-size:17px;line-height:1;cursor:grab;touch-action:none;flex:none}
+.handle:active{background:rgba(255,255,255,.06)}
+.card.dragging{z-index:60;transform:scale(1.02);box-shadow:0 18px 44px rgba(0,0,0,.6);margin:0}
+.spacer{border-radius:20px;border:1px dashed rgba(255,255,255,.18);margin:12px 0}
+/* ---------- indicator table ---------- */
+.itab{display:flex;flex-direction:column;gap:2px}
+.irow{display:grid;grid-template-columns:minmax(0,1fr) 84px 30px 46px;align-items:center;gap:9px;padding:7px 0;border-top:1px solid rgba(255,255,255,.05)}
+.irow:first-child{border-top:0}
+.il{font-size:14px;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ibar{height:5px;background:var(--track);border-radius:99px;overflow:hidden;direction:rtl}
+.ibar i{display:block;height:100%;width:0;border-radius:99px;transition:width .4s ease}
+.iv{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;text-align:end}
+.ibadge{font-size:10px;border-radius:5px;padding:1px 5px;border:1px solid var(--line);color:var(--mute);text-align:center;white-space:nowrap}
+.ibadge.measured{color:var(--good);border-color:rgba(74,168,124,.35)}
+.ibadge.manual{color:var(--warn);border-color:rgba(195,154,78,.35)}
+.ibadge.estimate{color:var(--acc);border-color:rgba(127,156,201,.35)}
+.ibadge.none{color:var(--bad);border-color:rgba(196,96,91,.35)}
+details{margin-top:4px}
+summary{cursor:pointer;color:var(--mute);font-size:12.5px;list-style:none;padding:6px 0}
 summary::-webkit-details-marker{display:none}
-summary::before{content:'▾ ';display:inline-block;transition:transform .2s}
-details[open] summary::before{transform:rotate(0)}
-.part{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--mute);padding:5px 0;border-top:1px solid rgba(127,127,127,.14)}
+summary::before{content:'▾ ';display:inline-block}
+.part{display:flex;gap:8px;align-items:baseline;font-size:13px;color:var(--mute);padding:5px 0;border-top:1px solid rgba(255,255,255,.05)}
 .part .pv{margin-inline-start:auto;color:var(--ink);font-variant-numeric:tabular-nums}
-.src{font-size:11px;border-radius:6px;padding:1px 6px;border:1px solid rgba(127,127,127,.3)}
-.src.measured{color:var(--good);border-color:rgba(79,209,155,.4)}
-.src.manual{color:var(--mid);border-color:rgba(240,179,73,.4)}
-.src.estimate{color:var(--acc);border-color:rgba(110,168,255,.4)}
-.src.none{color:var(--low);border-color:rgba(255,123,114,.4)}
+.src{font-size:10.5px;border-radius:5px;padding:1px 5px;border:1px solid var(--line)}
+.src.measured{color:var(--good);border-color:rgba(74,168,124,.35)}
+.src.manual{color:var(--warn);border-color:rgba(195,154,78,.35)}
+.src.estimate{color:var(--acc);border-color:rgba(127,156,201,.35)}
+.src.none{color:var(--bad);border-color:rgba(196,96,91,.35)}
 /* ---------- recommendation ---------- */
-#rec{font-size:20px;font-weight:700;color:var(--ink);margin:2px 0 6px;text-align:start;line-height:1.4}
-#why{color:var(--mute);font-size:14px;margin:0}
+#rec{font-size:19px;font-weight:700;color:var(--ink);margin:0 0 4px;line-height:1.4;padding-inline-start:10px;border-inline-start:3px solid var(--tint)}
+#why{color:var(--mute);font-size:13.5px;margin:0;padding-inline-start:13px}
+/* ---------- readiness ---------- */
+.rdhead{display:flex;align-items:center;gap:14px}
+.rdring{position:relative;width:86px;height:86px;flex:none}
+.rdring svg{width:86px;height:86px;transform:rotate(-90deg)}
+.rdring .gtrack{stroke:rgba(255,255,255,.06);stroke-width:8}
+.rdring .gval{stroke:var(--rc,var(--acc));stroke-width:8;transition:stroke-dashoffset .4s ease}
+.rdring span{position:absolute;inset:0;display:grid;place-content:center;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--rc,var(--acc))}
+.rdtext{flex:1;min-width:0}
+.rdtext p{margin:0 0 4px;font-size:13px;color:var(--mute);line-height:1.5}
+.rdtext b{color:var(--ink);font-weight:600}
+/* ---------- muscle groups ---------- */
+.grow{display:grid;grid-template-columns:minmax(0,1fr) 58px 26px;align-items:center;gap:9px;padding:7px 0;border-top:1px solid rgba(255,255,255,.05)}
+.grow:first-child{border-top:0}
+.gname{font-size:14px}
+.gname small{display:block;color:var(--mute);font-size:11.5px}
+.gbar{height:5px;background:var(--track);border-radius:99px;overflow:hidden;direction:rtl}
+.gbar i{display:block;height:100%;width:0;border-radius:99px}
+.gv{font-size:13px;font-variant-numeric:tabular-nums;text-align:end;color:var(--mute)}
+.gready{font-size:10px;border-radius:5px;padding:1px 5px;border:1px solid var(--line);color:var(--good);border-color:rgba(74,168,124,.35);white-space:nowrap}
+.gready.wait{color:var(--warn);border-color:rgba(195,154,78,.35)}
 /* ---------- chart ---------- */
-#chart{width:100%;height:130px;display:block;margin:4px 0 2px}
-.xlabels{display:flex;justify-content:space-between;color:var(--mute);font-size:11px;direction:ltr}
-.formula{font-size:13px;color:var(--mute);margin-top:12px;border-top:1px solid rgba(127,127,127,.16);padding-top:10px;line-height:1.7}
+#chart{width:100%;height:168px;display:block;margin:2px 0 0;touch-action:none}
+.xlabels{display:flex;justify-content:space-between;color:var(--mute);font-size:10.5px;direction:ltr;margin-top:2px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;color:var(--mute);font-size:11.5px;margin-top:8px}
+.legend i{display:inline-block;width:14px;height:2px;vertical-align:middle;margin-inline-end:5px;border-radius:2px}
+.legend i.dash{height:0;border-top:2px dashed var(--acc);background:none}
+.legend i.dot{width:7px;height:7px;border-radius:50%;background:var(--good)}
+.legend i.tri{width:0;height:0;border:0;border-inline-start:4px solid transparent;border-inline-end:4px solid transparent;border-bottom:7px solid var(--t-scores)}
+.legend i.sq{width:7px;height:7px;border-radius:1px;background:var(--warn)}
+#tip{color:var(--ink);font-size:12.5px;min-height:18px;margin-top:6px;font-variant-numeric:tabular-nums}
+.formula{font-size:12.5px;color:var(--mute);margin-top:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:10px;line-height:1.75}
 .formula b{color:var(--ink);font-weight:600}
 /* ---------- inputs ---------- */
 label{display:block;margin:10px 0 4px;color:var(--mute);font-size:13px}
-input,select{width:100%;font:inherit;color:var(--ink);background:#111214;border:1px solid #2a2c31;border-radius:14px;padding:10px 12px}
+input,select{width:100%;font:inherit;color:var(--ink);background:#0d0e11;border:1px solid var(--line);border-radius:12px;padding:9px 11px}
 input[type=range]{padding:0;accent-color:var(--acc);border:0;background:transparent}
-input:focus,select:focus{outline:2px solid var(--acc);outline-offset:1px}
+input[type=hidden]{display:none}
+input:focus,select:focus{outline:2px solid rgba(127,156,201,.6);outline-offset:1px}
 .row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
 small{color:var(--mute);font-size:12px}
 button{font:inherit;font-family:inherit}
-.ghost{width:100%;border:0;border-radius:99px;padding:12px;background:rgba(127,127,127,.18);color:var(--ink);margin-top:10px}
-#gear{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:30;width:44px;height:44px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(120,125,140,.22);color:var(--ink);border:1px solid rgba(127,127,127,.2)}
+.gbtn{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px;background:rgba(255,255,255,.04);color:var(--ink);font-size:13.5px}
+.gbtn:active{background:rgba(255,255,255,.08)}
+.ghost{width:100%;border:1px solid var(--line);border-radius:99px;padding:11px;background:transparent;color:var(--mute);margin-top:10px}
+#gear{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:12px;z-index:30;width:42px;height:42px;padding:0;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.05);color:var(--ink);border:1px solid var(--line)}
 #gear:active{transform:scale(.94)}
 /* ---------- sheet ---------- */
-#scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s}
-#sheet{position:fixed;inset-inline:0;bottom:0;z-index:50;background:var(--card);border-radius:26px 26px 0 0;padding:18px 20px calc(26px + env(safe-area-inset-bottom,0px));transform:translateY(112%);transition:transform .25s ease;max-height:86vh;overflow:auto;box-shadow:0 -12px 40px rgba(0,0,0,.5)}
+#scrim{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.6);opacity:0;pointer-events:none;transition:opacity .2s}
+#sheet{position:fixed;inset-inline:0;bottom:0;z-index:50;background:var(--card-hi);border-radius:24px 24px 0 0;padding:16px 18px calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(112%);transition:transform .25s ease;max-height:86vh;overflow:auto;box-shadow:0 -12px 40px rgba(0,0,0,.6);border-top:1px solid var(--line)}
 body[data-sheet=open] #scrim{opacity:1;pointer-events:auto}
 body[data-sheet=open] #sheet{transform:translateY(0)}
 .sheet-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.sheet-head h2{margin:0;font-size:18px;color:var(--ink)}
-#closeSheet{width:38px;height:38px;padding:0;border:0;border-radius:50%;background:rgba(127,127,127,.18);color:var(--ink);font-size:16px}
-.setting{padding:14px 0;border-top:1px solid rgba(127,127,127,.18)}
-.setting-title{font-weight:600;margin-bottom:8px}
-#syncNow{width:100%;border:0;border-radius:99px;padding:14px;background:var(--acc);color:#06142b;font-weight:700;font-size:16px}
+.sheet-head h2{margin:0;font-size:17px;color:var(--ink)}
+#closeSheet{width:34px;height:34px;padding:0;border:1px solid var(--line);border-radius:50%;background:transparent;color:var(--ink);font-size:15px}
+.setting{padding:13px 0;border-top:1px solid rgba(255,255,255,.06)}
+.setting-title{font-weight:600;margin-bottom:8px;font-size:14px}
+#syncNow{width:100%;border:0;border-radius:99px;padding:13px;background:var(--acc);color:#0a1524;font-weight:700;font-size:15px}
 #syncNow:disabled{opacity:.6}
-#lastSync{color:var(--mute);font-size:14px;margin-top:8px}
-#syncNote{color:var(--mute);font-size:13px;min-height:18px;margin-top:6px}
-#hc{white-space:pre-line;font-size:14px;color:var(--mute);margin:0}
-.miss{color:var(--low);font-size:13px;margin-top:8px}
+#lastSync{color:var(--mute);font-size:13px;margin-top:8px}
+#syncNote{color:var(--mute);font-size:12.5px;min-height:18px;margin-top:6px}
+#hc{white-space:pre-line;font-size:13px;color:var(--mute);margin:0}
+.miss{color:var(--bad);font-size:12.5px;margin-top:8px}
 </style>
 </head>
 <body>
 <button id="gear" aria-label="الإعدادات" title="الإعدادات">
-<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.6 8.9a1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
 </button>
 <main>
 <header>
   <div class="hero-label">الطاقة المتاحة الآن</div>
-  <div id="avail">--</div>
-  <div id="availTag">تقدير من عدة مؤشرات، مش قياس مباشر لطاقة الجسم</div>
-  <div id="availBar"><div id="availFill"></div></div>
+  <div class="gauge-wrap">
+    <svg class="gauge" viewBox="0 0 196 196" aria-hidden="true">
+      <circle class="gtrack" cx="98" cy="98" r="86"></circle>
+      <circle class="gval" id="gring" cx="98" cy="98" r="86" stroke-dasharray="540.4" stroke-dashoffset="540.4"></circle>
+    </svg>
+    <div class="gauge-mid"><div id="avail">--</div><small>من 100</small></div>
+  </div>
+  <div id="availTag">محتاج مزامنة أو إدخال بياناتك الأول</div>
+  <div class="hero-note">الطاقة المتاحة = طاقتك دلوقتي على مدار اليوم. مش قياس مباشر لطاقة الجسم.</div>
   <div class="chips" id="chips"></div>
 </header>
 <div id="cards"></div>
-<p><small>الأرقام تقديرات مبنية على مؤشرات متعددة وليست قياسًا طبيًا لطاقة الجسم. أوقف التمرين واستشر طبيبًا عند ألم في الصدر أو دوخة أو ألم مستمر.</small></p>
+<p><small>الأرقام تقديرات مبنية على مؤشرات متعددة وليست قياسًا طبيًا. أوقف التمرين واستشر طبيبًا عند ألم في الصدر أو دوخة أو ألم مستمر.</small></p>
 </main>
 <div id="scrim"></div>
 <div id="sheet" role="dialog" aria-modal="true" aria-label="الإعدادات" aria-hidden="true">
@@ -132,36 +185,62 @@ body[data-sheet=open] #sheet{transform:translateY(0)}
   </div>
   <div class="setting">
     <div class="setting-title">إيه اللي بيتم قياسه فعلًا</div>
-    <small>النوم والخطوات والمسافة والسعرات والتمارين ونبض الراحة و HRV والتغذية والترطيب بتتقرأ من Health Connect لما Samsung Health بيكتبها. الإجهاد ما لوش نوع بيانات في Health Connect، فبيدخل يدوي. التغذية والترطيب كمان فيهم إدخال يدوي لو مفيش تطبيق بيكتبهم.</small>
+    <small>النوم والخطوات والمسافة والسعرات والتمارين ونبض الراحة و HRV والتغذية والترطيب بتتقرأ من Health Connect لما Samsung Health بيكتبها. الإجهاد ما لوش نوع بيانات في Health Connect، فبيدخل يدوي. التغذية والترطيب كمان فيهم إدخال يدوي لو مفيش تطبيق بيكتبهم. جلسات التمرين بتتسجل من التطبيق عشان استشفاء كل مجموعة عضلية.</small>
   </div>
-  <small>الإصدار 4.0</small>
+  <small>الإصدار 5.0</small>
 </div>
 <script>
 /* ================= الإدخال اليدوي ================= */
 const MANUAL_KEYS=['sleep','wake','quality','stress','energy','fatigue','soreness','pain','last',
-  'kcal','protein','carbs','fat','water','mealTime','steps','weight'];
+  'kcal','protein','carbs','fat','water','mealTime','steps','weight','sessions'];
 const $=i=>document.getElementById(i);
+const ICO={
+  plan:'<path d="M6 3v6a3 3 0 0 0 3 3h.5V21"/><path d="M15 3v6a3 3 0 0 1-3 3h-.5"/><circle cx="6" cy="21" r="1.2"/><circle cx="18" cy="21" r="1.2"/>',
+  scores:'<path d="M4 19V9"/><path d="M10 19V5"/><path d="M16 19v-6"/><path d="M22 19H2"/>',
+  ready:'<path d="M3 13l3-3 3 3 4-5 3 3 4-4"/><path d="M3 20h18"/>',
+  muscles:'<circle cx="12" cy="5" r="2.4"/><path d="M12 8v7"/><path d="M7 10l5 2 5-2"/><path d="M12 15l-3 6"/><path d="M12 15l3 6"/>',
+  battery:'<rect x="3" y="7" width="16" height="10" rx="2.5"/><path d="M21 10.5v3"/><path d="M6 10.5v3"/>',
+  chart:'<path d="M3 16l4-5 4 3 4-7 4 4"/><path d="M3 21h18"/>',
+  body:'<path d="M12 20s-7-4.4-7-9a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 4.6-7 9-7 9z"/>',
+  food:'<path d="M7 3v8a2 2 0 0 0 4 0V3"/><path d="M9 11v10"/><path d="M17 3c-1.5 1.6-2 3-2 5s.6 3 2 3v10"/>',
+  sleep:'<path d="M20 14.5A8 8 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+  health:'<path d="M20.5 6.5a4.7 4.7 0 0 0-7-.6L12 7.4l-1.5-1.5a4.7 4.7 0 0 0-7 6.4L12 21l8.5-8.7a4.7 4.7 0 0 0 0-5.8z"/>'
+};
+function ico(name){return '<svg class="cico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(ICO[name]||'')+'</svg>'}
 
 const CARDS=[
-{id:'plan',tint:'var(--t-plan)',title:'تمرين النهارده',html:
+{id:'plan',tint:'var(--t-plan)',ico:'plan',title:'تمرين النهارده',html:
  '<div id="rec">—</div><p id="why">محتاج مزامنة أو إدخال بياناتك الأول.</p>'},
-{id:'scores',tint:'var(--t-scores)',title:'المؤشرات',html:
- '<div class="srow"><span class="sname">التعافي</span><span class="sbar"><span class="sfill" id="bar-recovery"></span></span><span class="sval" id="v-recovery">--</span></div>'+
- '<div class="srow"><span class="sname">الوقود الغذائي</span><span class="sbar"><span class="sfill" id="bar-fuel"></span></span><span class="sval" id="v-fuel">--</span></div>'+
- '<div class="srow"><span class="sname">حركة النهارده</span><span class="sbar"><span class="sfill" id="bar-load"></span></span><span class="sval" id="v-load">--</span></div>'+
- '<div class="srow"><span class="sname">الحمل التراكمي</span><span class="sbar"><span class="sfill" id="bar-strain"></span></span><span class="sval" id="v-strain">--</span></div>'+
- '<div class="srow"><span class="sname">المؤشر العام</span><span class="sbar"><span class="sfill" id="bar-overall"></span></span><span class="sval" id="v-overall">--</span></div>'+
+{id:'ready',tint:'var(--t-scores)',ico:'ready',title:'الاستعداد البدني',html:
+ '<div class="rdhead"><div class="rdring"><svg viewBox="0 0 86 86" aria-hidden="true">'+
+   '<circle class="gtrack" cx="43" cy="43" r="37"></circle>'+
+   '<circle class="gval" id="rring" cx="43" cy="43" r="37" stroke-dasharray="232.5" stroke-dashoffset="232.5"></circle>'+
+ '</svg><span id="v-ready">--</span></div>'+
+ '<div class="rdtext"><p><b>الاستعداد</b> = تقدر تشيل حديد النهارده ولا لأ؟ مبني على نومك و HRV ونبض راحتك والحمل المتراكم وإحساسك.</p>'+
+ '<p><b>الطاقة المتاحة</b> = طاقتك دلوقتي على مدار اليوم، وبتتغير مع الساعة والأكل.</p></div></div>'+
+ '<details><summary>إزاي اتحسب الاستعداد</summary><div id="rparts"></div></details>'},
+{id:'scores',tint:'var(--t-scores)',ico:'scores',title:'المؤشرات',html:
+ '<div class="itab" id="itab"></div>'+
  '<details><summary>إزاي اتحسب كل مؤشر</summary><div id="parts"></div></details>'},
-{id:'battery',tint:'var(--t-battery)',title:'رصيد الطاقة (تقدير)',html:
- '<div class="srow"><span class="sname">الرصيد الآن</span><span class="sbar"><span class="sfill" id="bar-battery"></span></span><span class="sval" id="v-battery">--</span></div>'+
+{id:'muscles',tint:'var(--t-body)',ico:'muscles',title:'استشفاء المجموعات العضلية',html:
+ '<div id="groups"><div class="grow"><span class="gname">لسه مفيش جلسات مسجّلة<small>سجّل تمرينك من كارت «جلسات التمرين» تحت</small></span><span class="gbar"><i></i></span><span class="gv">—</span></div></div>'},
+{id:'battery',tint:'var(--t-battery)',ico:'battery',title:'رصيد الطاقة (تقدير)',html:
+ '<div class="itab" id="btab"></div>'+
  '<svg id="bchart" viewBox="0 0 320 90" preserveAspectRatio="none" aria-label="رصيد الطاقة خلال اليوم"></svg>'+
  '<div class="xlabels" id="bxlab"></div>'+
  '<div class="formula" id="bformula">رصيد تقديري بيتشحن من نومك وبينزل من نبضك وحركتك، من الاستيقاظ لحد دلوقتي.</div>'},
-{id:'chart',tint:'var(--t-chart)',title:'الطاقة خلال اليوم',html:
- '<svg id="chart" viewBox="0 0 320 130" preserveAspectRatio="none" aria-label="تغير الطاقة خلال اليوم"></svg>'+
+{id:'chart',tint:'var(--t-chart)',ico:'chart',title:'الطاقة خلال اليوم',html:
+ '<svg id="chart" viewBox="0 0 340 168" preserveAspectRatio="none" aria-label="تغير الطاقة خلال اليوم مع علامات المشي والتمرين والوجبات وتوقع الساعات الجاية"></svg>'+
  '<div class="xlabels" id="xlab"></div>'+
+ '<div id="tip">المس الرسم تعرف رقم أي ساعة.</div>'+
+ '<div class="legend"><span><i style="background:var(--acc)"></i>مقاس</span><span><i class="dash"></i>توقع (تقدير)</span><span><i class="dot"></i>مشي</span><span><i class="tri"></i>تمرين</span><span><i class="sq"></i>وجبة</span></div>'+
  '<div class="formula" id="formula"></div>'},
-{id:'body',tint:'var(--t-body)',title:'إحساسك النهارده (يدوي)',html:
+{id:'sessions',tint:'var(--t-plan)',ico:'muscles',title:'جلسات التمرين',html:
+ '<small>سجّل الجلسة بعد ما تخلص، والتطبيق يحسب استشفاء كل مجموعة وبيختار منها التوصية.</small>'+
+ '<div class="grid3" style="margin-top:8px"><button class="gbtn" data-g="upper">علوي</button><button class="gbtn" data-g="lower">سفلي</button><button class="gbtn" data-g="push">دفع</button></div>'+
+ '<div class="grid2" style="margin-top:8px"><button class="gbtn" data-g="pull">سحب</button><button class="gbtn" data-g="legs">رجل</button></div>'+
+ '<div id="slist" style="margin-top:10px"></div>'},
+{id:'body',tint:'var(--t-body)',ico:'body',title:'إحساسك النهارده (يدوي)',html:
  '<div class="grid2">'+
  '<div><label for="stress">الإجهاد النفسي: <b id="stressV">—</b>/10</label><input id="stress" type="range" min="1" max="10" value="5"></div>'+
  '<div><label for="energy">إحساسك بالطاقة: <b id="energyV">—</b>/10</label><input id="energy" type="range" min="1" max="10" value="5"></div>'+
@@ -171,7 +250,7 @@ const CARDS=[
  '</div>'+
  '<label for="pain">ألم أو إرهاق</label><select id="pain"><option value="none">لا يوجد</option><option value="upper">عضلات الجزء العلوي مرهقة</option><option value="lower">عضلات الرجل مرهقة</option><option value="joint">ألم حاد أو في المفاصل</option></select>'+
  '<label for="last">آخر تمرين قوة</label><select id="last"><option value="none">لم أتمرن منذ أكثر من أسبوعين</option><option value="upper">علوي</option><option value="lower">سفلي</option></select>'},
-{id:'food',tint:'var(--t-food)',title:'الوقود الغذائي (يدوي)',html:
+{id:'food',tint:'var(--t-food)',ico:'food',title:'الوقود الغذائي (يدوي)',html:
  '<div class="grid2"><div><label for="kcal">سعرات متناولة</label><input id="kcal" type="number" inputmode="numeric" min="0" step="10" placeholder="—"></div>'+
  '<div><label for="mealTime">آخر وجبة (الساعة)</label><input id="mealTime" type="time"></div></div>'+
  '<div class="grid3"><div><label for="protein">بروتين (جم)</label><input id="protein" type="number" min="0" step="5" placeholder="—"></div>'+
@@ -179,12 +258,12 @@ const CARDS=[
  '<div><label for="fat">دهون (جم)</label><input id="fat" type="number" min="0" step="5" placeholder="—"></div></div>'+
  '<div class="grid2"><div><label for="water">مياه (لتر)</label><input id="water" type="number" min="0" step="0.1" placeholder="—"></div>'+
  '<div><label for="weight">وزنك (كجم)</label><input id="weight" type="number" min="30" max="200" step="0.1" placeholder="—"></div></div>'},
-{id:'sleep',tint:'var(--t-sleep)',title:'النوم',html:
+{id:'sleep',tint:'var(--t-sleep)',ico:'sleep',title:'النوم',html:
  '<div class="grid2"><div><label for="sleep">ساعات النوم</label><input id="sleep" type="number" inputmode="decimal" min="0" max="16" step="0.1" placeholder="غير متاح"></div>'+
  '<div><label for="wake">وقت الاستيقاظ</label><input id="wake" type="time" value="07:00"></div></div>'+
  '<label for="quality">جودة النوم (يدوي لو مفيش مراحل نوم)</label><select id="quality"><option value="">غير محدد</option><option value="9">ممتازة</option><option value="7">جيدة</option><option value="5">متوسطة</option><option value="3">سيئة</option><option value="1">متقطعة</option></select>'+
  '<label for="steps">خطوات (يدوي لو Health Connect مش بيمدّ)</label><input id="steps" type="number" inputmode="numeric" min="0" step="100" placeholder="غير متاح">'},
-{id:'health',tint:'var(--t-health)',title:'اللي جاي من Samsung Health',html:
+{id:'health',tint:'var(--t-health)',ico:'health',title:'اللي جاي من Samsung Health',html:
  '<p id="hc">لم تتم المزامنة بعد</p><div class="miss" id="miss"></div>'}
 ];
 
@@ -192,10 +271,16 @@ const cardsEl=$('cards');
 CARDS.forEach(function(c){
   const s=document.createElement('section');
   s.className='card';s.dataset.card=c.id;s.style.setProperty('--tint',c.tint);
-  s.innerHTML='<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button><h2>'+c.title+'</h2>'+c.html;
+  s.innerHTML='<div class="crow">'+ico(c.ico)+'<h2>'+c.title+'</h2>'+
+    '<button class="handle" aria-label="اسحب لتغيير ترتيب الكارت">⠿</button></div>'+c.html;
   cardsEl.appendChild(s);
 });
 const DEFAULT_ORDER=CARDS.map(function(c){return c.id});
+// خانة مخفية لسجل الجلسات، عشان يدخل مع الإدخال اليدوي زي باقي الحقول
+(function(){
+  const h=document.createElement('input');h.type='hidden';h.id='sessions';h.value='[]';
+  document.body.appendChild(h);
+})();
 
 function inputs(){
   const o={};
@@ -205,56 +290,46 @@ function inputs(){
 function fillInputs(obj){
   if(!obj)return;
   MANUAL_KEYS.forEach(function(k){const el=$(k);if(el&&obj[k]!=null&&obj[k]!==''){el.value=obj[k];el.dataset.set=1}});
-  ['stress','energy','fatigue','soreness'].forEach(function(k){const v=$(k+'V');if(v)v.textContent=$(k).value});
+  ['stress','energy','fatigue','soreness'].forEach(function(k){const v=$(k+'V');if(v&&$(k))v.textContent=$(k).value});
 }
 
 /* ================= العرض ================= */
-function tone(v){return v>=65?'var(--good)':v>=40?'var(--mid)':'var(--low)'}
+function tone(v){return v>=65?'var(--good)':v>=40?'var(--warn)':'var(--bad)'}
 function srcLabel(s){return s==='measured'?'مقاس':s==='manual'?'يدوي':s==='estimate'?'تقدير':'ناقص'}
 const CLASS_AR={none:'حركة قليلة',light:'خفيف',moderate:'متوسط',vigorous:'شديد',unknown:'غير معروف'};
+const IND=[['recovery','التعافي'],['readiness','الاستعداد'],['fuel','الوقود الغذائي'],
+  ['load','حركة النهارده'],['strain','الحمل التراكمي'],['overall','المؤشر العام']];
 
-function setScore(key,v,neutral){
-  const val=$('v-'+key),bar=$('bar-'+key);
-  if(!val||!bar)return;
-  if(v==null||v<0){val.textContent='غير متاح';val.style.color='var(--mute)';bar.style.width='0';return}
-  val.textContent=v;
-  val.style.color=neutral?'var(--ink)':tone(v);
-  bar.style.width=v+'%';
-  bar.style.background=neutral?'var(--t-scores)':tone(v);
+/* مصدر كل مؤشر: من أجزائه المعلنة، والأغلبية للمصدر الأكثر وزنًا */
+function sourceOf(key,r){
+  // المؤشرات المركبة (حركة النهارده، الحمل التراكمي، المؤشر العام) مش عندها أجزاء معلنة،
+  // فهي تقدير من مدخلات مقاسة — والاستعداد أجزاؤه في readinessParts.
+  if(key==='load'||key==='strain'||key==='overall')return (r[key]!=null&&r[key]>=0)?'estimate':'none';
+  const pool=key==='readiness'?(r.readinessParts||[]):(r.parts||[]);
+  const list=pool.filter(function(p){return p.k.indexOf(key+'_')===0});
+  if(!list.length)return 'none';
+  const bad=list.filter(function(p){return p.s==='none'}).length;
+  if(bad*2>=list.length)return 'none';
+  if(list.every(function(p){return p.s==='measured'}))return 'measured';
+  if(list.some(function(p){return p.s==='measured'}))return 'measured';
+  if(list.some(function(p){return p.s==='manual'}))return 'manual';
+  return 'estimate';
+}
+function badge(src){return '<span class="ibadge '+src+'">'+srcLabel(src)+'</span>'}
+
+function row(label,v,src,neutral){
+  const has=v!=null&&v>=0;
+  const col=has?(neutral?'var(--mute)':tone(v)):'var(--mute)';
+  return '<div class="irow"><span class="il">'+label+'</span>'+
+    '<span class="ibar"><i style="width:'+(has?v:0)+'%;background:'+col+'"></i></span>'+
+    '<span class="iv" style="color:'+col+'">'+(has?v:'—')+'</span>'+badge(src)+'</div>';
 }
 
-function drawChart(r){
-  const svg=$('chart');if(!svg||!r.chart||r.chart.length<2)return;
-  const W=320,H=130,pad=8,n=r.chart.length;
-  const pts=r.chart.map(function(v,i){
-    return [pad+(W-2*pad)*i/(n-1), H-pad-(H-2*pad)*Math.max(0,Math.min(100,v))/100];
-  });
-  const line=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ');
-  const area=line+' L'+pts[n-1][0].toFixed(1)+' '+(H-pad)+' L'+pts[0][0].toFixed(1)+' '+(H-pad)+' Z';
-  svg.innerHTML='<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">'+
-    '<stop offset="0" stop-color="#6ea8ff" stop-opacity=".45"/><stop offset="1" stop-color="#6ea8ff" stop-opacity="0"/></linearGradient></defs>'+
-    '<path d="'+area+'" fill="url(#g1)"/>'+
-    [25,50,75].map(function(g){var y=(H-pad-(H-2*pad)*g/100).toFixed(1);return '<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="#303238" stroke-width="0.7"/>'}).join('')+
-    '<path d="'+line+'" fill="none" stroke="#6ea8ff" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
-    '<circle cx="'+pts[0][0].toFixed(1)+'" cy="'+pts[0][1].toFixed(1)+'" r="3" fill="#4fd19b"/>'+
-    '<circle cx="'+pts[n-1][0].toFixed(1)+'" cy="'+pts[n-1][1].toFixed(1)+'" r="3.5" fill="#6ea8ff"/>';
-  let lab='';
-  for(let i=0;i<n;i+=4){lab+='<span>'+String((r.chartStartHour+i)%24).padStart(2,'0')+':00</span>'}
-  $('xlab').innerHTML=lab;
-}
-
-function drawBattery(b){
-  const svg=$('bchart');if(!svg||!b||!b.chart||b.chart.length<2)return;
-  const W=320,H=90,pad=8,n=b.chart.length;
-  const pts=b.chart.map(function(v,i){
-    return [pad+(W-2*pad)*i/(n-1), H-pad-(H-2*pad)*Math.max(0,Math.min(100,v))/100];
-  });
-  const line=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ');
-  svg.innerHTML='<path d="'+line+'" fill="none" stroke="#f7c948" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+
-    '<circle cx="'+pts[n-1][0].toFixed(1)+'" cy="'+pts[n-1][1].toFixed(1)+'" r="3.5" fill="#f7c948"/>';
-  let lab='';
-  for(let i=0;i<n;i+=4){lab+='<span>'+String((b.start+i)%24).padStart(2,'0')+':00</span>'}
-  $('bxlab').innerHTML=lab;
+function ring(el,v,circ){
+  if(!el)return;
+  const val=(v==null||v<0)?0:Math.max(0,Math.min(100,v));
+  el.style.strokeDashoffset=String(circ*(1-val/100));
+  el.style.stroke=(v==null||v<0)?'var(--mute)':tone(v);
 }
 
 function render(r){
@@ -262,38 +337,72 @@ function render(r){
   const a=r.available;
   $('avail').textContent=a;
   document.documentElement.style.setProperty('--c',tone(a));
-  $('availFill').style.width=a+'%';
+  ring($('gring'),a,540.4);
   $('availTag').textContent=a>=65?'طاقة جيدة للنهارده':a>=40?'طاقة متوسطة':'طاقة منخفضة — اسمع جسمك';
   const chips=[];
   if(r.recovery>=0)chips.push('التعافي <b>'+r.recovery+'</b>');
+  if(r.readiness!=null&&r.readiness>=0)chips.push('الاستعداد <b>'+r.readiness+'</b>');
   if(r.fuel>=0)chips.push('الوقود <b>'+r.fuel+'</b>');
-  if(r.load>=0)chips.push('الحمل <b>'+r.load+'</b>');
+  if(r.load>=0)chips.push('الحركة <b>'+r.load+'</b>');
   chips.push('الثقة <b>'+r.confidence+'%</b>');
   $('chips').innerHTML=chips.map(function(c){return '<span class="chip">'+c+'</span>'}).join('');
   $('rec').textContent=r.rec||'—';
   $('why').textContent=r.why||'';
-  setScore('recovery',r.recovery,false);
-  setScore('fuel',r.fuel,false);
-  setScore('load',r.load,true);
-  setScore('strain',r.strain,true);
-  setScore('overall',r.overall,false);
 
+  // الاستعداد
+  const rd=(r.readiness==null||r.readiness<0)?-1:r.readiness;
+  $('v-ready').textContent=rd<0?'—':rd;
+  const rr=$('rring');
+  if(rr){document.querySelector('.rdring').style.setProperty('--rc',rd<0?'var(--mute)':tone(rd));ring(rr,rd,232.5);}
+  let rh='';
+  (r.readinessParts||[]).forEach(function(p){
+    rh+='<div class="part"><span>'+p.l+'</span><span class="src '+p.s+'">'+srcLabel(p.s)+'</span>'+
+        '<span class="pv">'+(p.v<0?'—':p.v)+'</span></div>';
+  });
+  $('rparts').innerHTML=rh||'<div class="part">مفيش بيانات كفاية لسه</div>';
+
+  // المؤشرات كجدول
+  let th='';
+  IND.forEach(function(it){
+    th+=row(it[1],r[it[0]],sourceOf(it[0],r),it[0]==='load'||it[0]==='strain');
+  });
+  $('itab').innerHTML=th;
+
+  // استشفاء المجموعات
+  const gs=r.groups||[];
+  let gh='';
+  if(gs.length){
+    gs.forEach(function(g){
+      const hrs=Math.round(g.h*10)/10;
+      gh+='<div class="grow"><span class="gname">'+g.l+'<small>بعد '+hrs+' ساعة من التمرين</small></span>'+
+        '<span class="gbar"><i style="width:'+g.v+'%;background:'+(g.r?'var(--good)':tone(g.v))+'"></i></span>'+
+        '<span class="gready'+(g.r?'':' wait')+'">'+(g.r?'جاهزة':'لسه')+'</span></div>';
+    });
+    gh+='<div class="formula">الاستشفاء تقدير من الوقت اللي عدّى على الجلسة: علوي 48 ساعة ورجل 72، وبيتوسّعوا لو الجلسة كانت أطول. التوصية بتختار العلوي ولا السفلي من اللي وصل 85%.</div>';
+  }else{
+    gh='<div class="grow"><span class="gname">لسه مفيش جلسات مسجّلة<small>سجّل تمرينك من كارت «جلسات التمرين» تحت</small></span>'+
+       '<span class="gbar"><i></i></span><span class="gv">—</span></div>';
+  }
+  $('groups').innerHTML=gh;
+
+  // رصيد الطاقة
   if(r.battery&&r.battery.level!=null){
-    setScore('battery',r.battery.level,false);
+    $('btab').innerHTML=row('الرصيد الآن',r.battery.level,'estimate',false);
     drawBattery(r.battery);
     $('bformula').textContent='تقدير من الساعة: بيتشحن من نومك وبينزل من نبضك وحركتك كل ربع ساعة. '+
       'تغطية النبض '+r.battery.coverage+'% من وقت الاستيقاظ، ولو التغطية قليلة الرقم أقل ثقة.';
   }else{
-    setScore('battery',-1,false);
+    $('btab').innerHTML=row('الرصيد الآن',-1,'none',false);
     $('bformula').textContent='لسه مفيش قراءة من الساعة. اعمل مزامنة مرة والكارت هيتحسب من النبض والخطوات.';
   }
 
+  // تفاصيل أجزاء التعافي والوقود
   const groups={recovery:'التعافي',fuel:'الوقود'};
   let h='';
   Object.keys(groups).forEach(function(g){
     const list=(r.parts||[]).filter(function(p){return p.k.indexOf(g+'_')===0});
     if(!list.length)return;
-    h+='<div style="margin:10px 0 2px;color:var(--ink);font-size:13px;font-weight:600">'+groups[g]+'</div>';
+    h+='<div style="margin:8px 0 2px;color:var(--ink);font-size:13px;font-weight:600">'+groups[g]+'</div>';
     list.forEach(function(p){
       h+='<div class="part"><span>'+p.l+'</span><span class="src '+p.s+'">'+srcLabel(p.s)+'</span>'+
          '<span class="pv">'+(p.v<0?'—':p.v)+'</span></div>';
@@ -302,13 +411,16 @@ function render(r){
   $('parts').innerHTML=h||'<div class="part">مفيش بيانات كفاية لسه</div>';
 
   drawChart(r);
-  $('formula').innerHTML='<b>المؤشر العام</b> = 0.40×التعافي + 0.25×الوقود + 0.20×الطاقة المتاحة + 0.15×(100−حركة النهارده). '+
-    '<b>التعافي</b> = 0.40×النوم + 0.20×HRV مقابل متوسطك + 0.15×نبض الراحة مقابل متوسطك + 0.10×(100−0.7×الحمل التراكمي) + 0.15×تعبك وآلامك وإجهادك. '+
-    '<b>الطاقة المتاحة</b> = 0.45×التعافي + 0.20×الوقود + 0.20×إحساسك بالطاقة + 0.15×اليقظة − 0.10×حركة النهارده. '+
+  $('formula').innerHTML='<b>الاستعداد</b> = 0.30×النوم + 0.20×HRV + 0.15×نبض الراحة + 0.20×الحمل التراكمي + 0.15×تعبك وآلامك وإجهادك. '+
+    '<b>المؤشر العام</b> = 0.40×التعافي + 0.25×الوقود + 0.20×الطاقة المتاحة + 0.15×(100−حركة النهارده). '+
+    '<b>التعافي</b> = 0.40×النوم + 0.20×HRV + 0.15×نبض الراحة + 0.10×(100−0.7×الحمل) + 0.15×تعبك وآلامك وإجهادك. '+
+    '<b>الطاقة المتاحة</b> = 0.45×التعافي + 0.20×الوقود + 0.20×إحساسك + 0.15×اليقظة − 0.10×حركة النهارده. '+
     '<b>الوقود</b> = 0.30×السعرات + 0.20×الكارب + 0.15×البروتين + 0.05×الدهون + 0.20×المياه + 0.10×توقيت آخر وجبة، وبينزل لو المتناول عدّى احتياج اليوم. '+
-    'الأوزان بتتوزّع على المتاح بس. رصيد الطاقة كارت لوحده ومش داخل في المؤشر العام.'+
-    '<br><b>الوقود درجة إيقاع</b>: بتقول إنت على المسار دلوقتي ولا لأ، مش تقييم لجودة الأكل — فـ90 على يوم عادي مش معناه أكل مثالي.';
+    'الأوزان بتتوزّع على المتاح بس. رصيد الطاقة كارت لوحده ومش داخل في المؤشر العام. '+
+    '<br><b>الوقود درجة إيقاع</b>: بتقول إنت على المسار دلوقتي ولا لأ، مش تقييم لجودة الأكل — فـ90 على يوم عادي مش معناه أكل مثالي. '+
+    '<br><b>الخط المتقطع توقع (تقدير)</b>: امتداد لنفس ميل اليوم للساعات الجاية، مش قياس ومش وعد.';
 
+  // اللي جاي من Samsung Health
   const rows=[];
   if(r.sleepHours!=null)rows.push('النوم: '+r.sleepHours+' ساعة');
   if(r.hrv!=null)rows.push('HRV: '+Math.round(r.hrv)+' ms'+(r.hrvBaseline!=null?' · خط أساسك '+Math.round(r.hrvBaseline)+' ms':' · لسه مفيش خط أساس (محتاج 3 أيام)'));
@@ -327,9 +439,139 @@ function render(r){
   if(r.loadPoints!=null&&r.loadPoints>=0)rows.push('حركة النهارده: '+r.loadPoints+' نقطة ('+(CLASS_AR[r.activityClass]||r.activityClass)+')');
   $('hc').textContent=rows.join('\n');
   $('miss').textContent=(r.missingKeys&&r.missingKeys.length)?('ناقص: '+r.missingKeys.join(' · ')):'';
-
-  $('formula').dataset.conf='مقاس '+r.measured+'% · يدوي '+r.manual+'% · تقدير '+r.estimate+'% · ناقص '+r.missing+'%';
 }
+
+/* ================= الرسم التفاعلي ================= */
+let lastResult=null;
+const CH={W:340,H:168,pad:10};
+function hourOf(i,r){return (r.chartStartHour+i)%24}
+function hourAbs(r,h){ // ساعة مطلقة على المحور: من بداية المنحنى لآخر التوقع
+  const start=r.chartStartHour;
+  let d=h-start; if(d<0)d+=24; return d;
+}
+
+function drawChart(r){
+  const svg=$('chart');if(!svg||!r.chart||r.chart.length<2)return;
+  lastResult=r;
+  const W=CH.W,H=CH.H,pad=CH.pad;
+  const n=r.chart.length;
+  const pred=(r.predict||[]).slice();
+  const spanH=(n-1)+Math.max(0,pred.length-1); // ساعات على المحور
+  const total=spanH||1;
+  const xOf=function(hAbs){return pad+(W-2*pad)*Math.min(total,hAbs)/total};
+  const yOf=function(v){return H-pad-(H-2*pad)*Math.max(0,Math.min(100,v))/100};
+  const pts=r.chart.map(function(v,i){return [xOf(i),yOf(v)]});
+  const line=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ');
+  const area=line+' L'+pts[n-1][0].toFixed(1)+' '+(H-pad)+' L'+pts[0][0].toFixed(1)+' '+(H-pad)+' Z';
+  let p2='';
+  if(pred.length){
+    const pstart=n-1; // التوقع بيبدأ من نقطة "الآن" نفسها
+    p2=pred.map(function(v,i){const p=[xOf(pstart+i),yOf(v)];return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ');
+  }
+  // علامات: مشي / تمرين / وجبة
+  let marks='';
+  (r.events||[]).forEach(function(ev){
+    if(ev.h==null)return;
+    const hAbs=hourAbs(r,ev.h);
+    if(hAbs<0||hAbs>total)return;
+    const x=xOf(hAbs);
+    const y=yOf(r.chart[Math.min(n-1,Math.round(hAbs))]||r.available);
+    if(ev.t==='walk')marks+='<circle cx="'+x.toFixed(1)+'" cy="'+(H-pad-3).toFixed(1)+'" r="3" fill="#4aa87c"/>';
+    else if(ev.t==='workout')marks+='<path d="M'+x.toFixed(1)+' '+(H-pad-1).toFixed(1)+' l3.4 6 h-6.8 z" fill="#8f8ac2"/>';
+    else marks+='<rect x="'+(x-2.6).toFixed(1)+'" y="'+(H-pad-6).toFixed(1)+'" width="5.2" height="5.2" rx="1" fill="#c39a4e"/>';
+  });
+  const nowX=xOf(n-1);
+  svg.innerHTML='<defs><linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="#6f8fbd" stop-opacity=".35"/><stop offset="1" stop-color="#6f8fbd" stop-opacity="0"/></linearGradient></defs>'+
+    [25,50,75].map(function(g){var y=yOf(g).toFixed(1);return '<line x1="'+pad+'" y1="'+y+'" x2="'+(W-pad)+'" y2="'+y+'" stroke="rgba(255,255,255,.06)" stroke-width="0.8"/>'}).join('')+
+    '<path d="'+area+'" fill="url(#g1)"/>'+
+    '<path d="'+line+'" fill="none" stroke="#6f8fbd" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'+
+    (p2?'<path d="'+p2+'" fill="none" stroke="#7f9cc9" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>':'')+
+    '<line x1="'+nowX.toFixed(1)+'" y1="'+pad+'" x2="'+nowX.toFixed(1)+'" y2="'+(H-pad)+'" stroke="rgba(255,255,255,.14)" stroke-width="1"/>'+
+    '<circle cx="'+pts[0][0].toFixed(1)+'" cy="'+pts[0][1].toFixed(1)+'" r="2.6" fill="#4aa87c"/>'+
+    '<circle cx="'+pts[n-1][0].toFixed(1)+'" cy="'+pts[n-1][1].toFixed(1)+'" r="3.6" fill="#7f9cc9"/>'+
+    marks+
+    '<g id="guide" style="display:none"><line id="gline" y1="'+pad+'" y2="'+(H-pad)+'" stroke="rgba(255,255,255,.28)" stroke-width="1" stroke-dasharray="3 3"/><circle id="gdot" r="3.2" fill="#fff"/></g>';
+  let lab='';
+  const step=Math.max(1,Math.round(total/4));
+  for(let i=0;i<=total;i+=step){lab+='<span>'+String((r.chartStartHour+i)%24).padStart(2,'0')+':00</span>'}
+  $('xlab').innerHTML=lab;
+}
+
+function readAt(evt){
+  const r=lastResult;if(!r||!r.chart||r.chart.length<2)return;
+  const svg=$('chart');const rect=svg.getBoundingClientRect();
+  const W=CH.W,H=CH.H,pad=CH.pad;
+  const rel=((evt.clientX-rect.left)/rect.width)*W;
+  const n=r.chart.length,pred=(r.predict||[]).length;
+  const total=(n-1)+Math.max(0,pred-1)||1;
+  let hAbs=(rel-pad)/(W-2*pad)*total;
+  hAbs=Math.max(0,Math.min(total,hAbs));
+  const x=pad+(W-2*pad)*hAbs/total;
+  const hour=(r.chartStartHour+Math.round(hAbs))%24;
+  let val;
+  if(hAbs<=n-1)val=r.chart[Math.round(hAbs)];
+  else val=(r.predict||[])[Math.min(pred-1,Math.round(hAbs-(n-1)))];
+  const isPred=hAbs>n-1+0.01;
+  const y=H-pad-(H-2*pad)*Math.max(0,Math.min(100,val))/100;
+  const gl=$('gline'),gd=$('gdot');
+  if(gl&&gd){gl.setAttribute('x1',x);gl.setAttribute('x2',x);gd.setAttribute('cx',x);gd.setAttribute('cy',y);}
+  const g=svg.querySelector('#guide');if(g)g.style.display='';
+  $('tip').textContent=String(hour).padStart(2,'0')+':00 · '+val+(isPred?' (توقع — تقدير)':' (مقاس/تقدير النهارده)');
+}
+(function(){
+  const svg=$('chart');
+  if(!svg)return;
+  let on=false;
+  svg.addEventListener('pointerdown',function(e){on=true;try{svg.setPointerCapture(e.pointerId)}catch(_){}readAt(e)});
+  svg.addEventListener('pointermove',function(e){if(on)readAt(e)});
+  svg.addEventListener('pointerup',function(){on=false});
+  svg.addEventListener('pointercancel',function(){on=false});
+})();
+
+function drawBattery(b){
+  const svg=$('bchart');if(!svg||!b||!b.chart||b.chart.length<2)return;
+  const W=320,H=90,pad=8,n=b.chart.length;
+  const pts=b.chart.map(function(v,i){
+    return [pad+(W-2*pad)*i/(n-1), H-pad-(H-2*pad)*Math.max(0,Math.min(100,v))/100];
+  });
+  const line=pts.map(function(p,i){return (i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)}).join(' ');
+  svg.innerHTML='<path d="'+line+'" fill="none" stroke="#b39a4b" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>'+
+    '<circle cx="'+pts[n-1][0].toFixed(1)+'" cy="'+pts[n-1][1].toFixed(1)+'" r="3.4" fill="#b39a4b"/>';
+  let lab='';
+  for(let i=0;i<n;i+=4){lab+='<span>'+String((b.start+i)%24).padStart(2,'0')+':00</span>'}
+  $('bxlab').innerHTML=lab;
+}
+
+/* ================= سجل جلسات التمرين ================= */
+function sessions(){
+  try{return JSON.parse($('sessions').value||'[]')}catch(e){return []}
+}
+function saveSessions(list){
+  $('sessions').value=JSON.stringify(list.slice(-20));
+  renderSessionList();
+}
+function renderSessionList(){
+  const list=sessions();
+  const box=$('slist');if(!box)return;
+  if(!list.length){box.innerHTML='<small>مفيش جلسات مسجّلة.</small>';return}
+  let h='';
+  list.slice().reverse().forEach(function(s,i){
+    const hrs=(Date.now()-s.t)/3600000;
+    const label={upper:'علوي',lower:'سفلي',push:'دفع',pull:'سحب',legs:'رجل'}[s.g]||s.g;
+    h+='<div class="part"><span>'+label+'</span><span class="pv">'+
+      (hrs<1?'دلوقتي':(hrs<24?Math.round(hrs)+' ساعة':Math.round(hrs/24)+' يوم'))+'</span></div>';
+  });
+  box.innerHTML=h;
+}
+document.querySelectorAll('.gbtn').forEach(function(b){
+  b.addEventListener('click',function(){
+    const list=sessions();
+    list.push({g:b.dataset.g,t:Date.now()});
+    saveSessions(list);
+    scheduleRecompute();
+  });
+});
 
 /* ================= المزامنة ================= */
 let syncTimer=null;
@@ -490,6 +732,7 @@ $('resetOrder').onclick=function(){applyOrder(DEFAULT_ORDER);saveOrder()};
       }
     }
   }catch(e){}
+  renderSessionList();
   if(!st&&window.__PREVIEW_RESULT__)render(window.__PREVIEW_RESULT__);
   ['stress','energy','fatigue','soreness'].forEach(function(k){const v=$(k+'V');if(v&&$(k))v.textContent=$(k).value});
   applyOrder(order&&order.length?order:DEFAULT_ORDER);
