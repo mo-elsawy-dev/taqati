@@ -11,7 +11,7 @@ import org.json.JSONObject
  */
 object EnergyJson {
 
-    fun json(o: EnergyEngine.Out, battery: JSONObject? = null): String {
+    fun json(o: EnergyEngine.Out, battery: JSONObject? = null, events: JSONArray? = null): String {
         val b = JSONObject()
         fun put(k: String, v: Any?) { b.put(k, v ?: JSONObject.NULL) }
 
@@ -21,6 +21,7 @@ object EnergyJson {
         put("load", o.load)
         put("strain", o.strain)
         put("overall", o.overall)
+        put("readiness", if (o.readiness < 0) null else o.readiness)
         put("rec", o.rec)
         put("why", o.why)
 
@@ -35,6 +36,24 @@ object EnergyJson {
             parts.put(JSONObject().put("k", p.key).put("l", p.label).put("s", p.source).put("v", p.value))
         }
         put("parts", parts)
+
+        val rparts = JSONArray()
+        for (p in o.readinessParts) {
+            rparts.put(JSONObject().put("k", p.key).put("l", p.label).put("s", p.source).put("v", p.value))
+        }
+        put("readinessParts", rparts)
+
+        val groups = JSONArray()
+        for (g in o.groups) {
+            groups.put(
+                JSONObject().put("k", g.key).put("l", g.label)
+                    .put("h", Math.round(g.hoursSince * 10) / 10.0)
+                    .put("v", g.recovery).put("r", g.ready)
+            )
+        }
+        put("groups", groups)
+        put("predict", JSONArray(o.predict))
+        put("predictStartHour", o.predictStartHour)
         put("missingKeys", JSONArray(o.missingKeys))
         put("chart", JSONArray(o.chart))
         put("chartStartHour", o.chartStartHour)
@@ -57,6 +76,8 @@ object EnergyJson {
 
         // رصيد الطاقة حاجة لوحدها، مش بديل للطاقة المتاحة
         b.put("battery", battery ?: JSONObject.NULL)
+        // علامات المشي والتمرين والوجبات على منحنى النهارده
+        b.put("events", events ?: JSONArray())
         return b.toString()
     }
 }
