@@ -1,6 +1,7 @@
 package com.mo.taqati
 
 import android.content.Context
+import org.json.JSONArray
 import org.json.JSONObject
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -35,6 +36,9 @@ object EnergyPipeline {
         put("mindfulnessMinutes", s.mindfulnessMinutes)
         put("weightKg", s.weightKg)
         put("heartRateAvg", s.heartRateAvg)
+        o.put("sessionStarts", s.sessionStarts.joinToString("|"))
+        o.put("mealStarts", s.mealStarts.joinToString("|"))
+        o.put("walkStarts", s.walkStarts.joinToString("|"))
         o.put("available", s.available.joinToString("|"))
         o.put("missing", s.missing.joinToString("|"))
         return o.toString()
@@ -57,6 +61,9 @@ object EnergyPipeline {
                 lastMealMinutes = d("lastMealMinutes"), waterL = d("waterL"),
                 mindfulnessMinutes = d("mindfulnessMinutes"), weightKg = d("weightKg"),
                 heartRateAvg = d("heartRateAvg"),
+                sessionStarts = ints(o.optString("sessionStarts", "")),
+                mealStarts = ints(o.optString("mealStarts", "")),
+                walkStarts = ints(o.optString("walkStarts", "")),
                 available = (o.optString("available", "")).split("|").filter { it.isNotBlank() },
                 missing = (o.optString("missing", "")).split("|").filter { it.isNotBlank() }
             )
@@ -64,6 +71,9 @@ object EnergyPipeline {
             null
         }
     }
+
+    private fun ints(v: String): List<Int> =
+        v.split("|").mapNotNull { it.trim().toIntOrNull() }.filter { it in 0..1439 }
 
     /** يحسب النتيجة من آخر قراءة محفوظة + الإدخال اليدوي، ويحفظها للويدجيت. */
     fun compute(ctx: Context, manualJson: String, snap: HealthSnapshot?, fresh: Boolean = false): String {
@@ -109,6 +119,31 @@ object EnergyPipeline {
         val weightSnap = snap?.weightKg
         val weightManual = num("weight")
 
+        // ---- جلسات التمرين المسجّلة من الصفحة: [{g:"upper",t:1690000000000,m:55}] ----
+        val sessionList = ArrayList<EnergyEngine.Session>()
+        val manualWorkouts = ArrayList<Int>()
+        val nowMs = System.currentTimeMillis()
+        try {
+            val arr = JSONArray(text("sessions", "[]"))
+            for (k in 0 until arr.length()) {
+                val o = arr.optJSONObject(k) ?: continue
+                val g = o.optString("g", "")
+                if (g != "upper" && g != "push" && g != "pull" && g != "lower" && g != "legs") continue
+                val t = o.optLong("t", 0L)
+                if (t <= 0L) continue
+                val hoursAgo = (nowMs - t) / 3_600_000.0
+                if (hoursAgo < 0.0 || hoursAgo > 24 * 14) continue
+                val mins = o.optDouble("m", Double.NaN)
+                sessionList.add(EnergyEngine.Session(g, hoursAgo, if (mins.isNaN()) null else mins))
+                if (hoursAgo <= 24.0) {
+                    val cal = java.util.Calendar.getInstance()
+                    cal.timeInMillis = t
+                    manualWorkouts.add(cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE))
+                }
+            }
+        } catch (e: Exception) {
+        }
+
         val input = EnergyEngine.In(
             sleepHours = sleepHours,
             sleepSource = if (snap?.sleepHours != null) "measured" else "manual",
@@ -147,12 +182,27 @@ object EnergyPipeline {
             pain = text("pain", "none"),
             lastStrength = text("last", "none"),
             minutesAwake = minutesAwake.toDouble(),
-            hourNow = nowMin / 60.0
+            hourNow = nowMin / 60.0,
+            sessions = sessionList
         )
 
         val out = EnergyEngine.compute(input)
+
+        // ---- علامات على منحنى النهارده: مشي وتمرين ووجبات ----
+        // كل علامة بتيجي من وقت حقيقي: قراءة Health Connect أو إدخال يدوي.
+        val events = JSONArray()
+        snap?.mealStarts?.forEach { events.put(JSONObject().put("t", "meal").put("h", it)) }
+        snap?.sessionStarts?.forEach { events.put(JSONObject().put("t", "workout").put("h", it)) }
+        snap?.walkStarts?.forEach { events.put(JSONObject().put("t", "walk").put("h", it)) }
+        if (snap?.mealStarts.isNullOrEmpty()) {
+            parseClock(text("mealTime", ""))?.let {
+                events.put(JSONObject().put("t", "meal").put("h", it).put("m", "manual"))
+            }
+        }
+        manualWorkouts.forEach { events.put(JSONObject().put("t", "workout").put("h", it).put("m", "manual")) }
+
         // رصيد الطاقة بيتحط جنب النتيجة، مش بدل الطاقة المتاحة
-        val json = EnergyJson.json(out, BodyBattery.today(ctx))
+        val json = EnergyJson.json(out, BodyBattery.today(ctx), events)
         val live = snap != null && (snap.steps != null || snap.sleepHours != null)
         // إعادة الحساب بتحفظ النتيجة لكن مبتلمسش وقت آخر قراءة ولا أساس اليوم
         store.saveResult(json, out.available, if (fresh) System.currentTimeMillis() else store.lastTime(), live)
