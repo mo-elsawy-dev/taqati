@@ -21,7 +21,7 @@ class TaqatiStore(context: Context) {
     private fun today(): String = java.time.LocalDate.now().toString()
 
     /**
-     * الإدخال اليومي يتصفّر مع يوم جديد: كل حاجة ما عدا وقت الاستيقاظ والوزن.
+     * الإدخال اليومي يتصفّر مع يوم جديد: كل حاجة ما عدا وقت الاستيقاظ والوزن وسجل جلسات التمرين.
      * التصفير بيتكتب على الجهاز نفسه، مش بيتفلتر وقت القراءة بس.
      */
     private fun rollDay(): JSONObject {
@@ -31,7 +31,7 @@ class TaqatiStore(context: Context) {
             JSONObject()
         }
         if (sp.getString("manual_day", "") != today()) {
-            KEYS.filter { it != "wake" && it != "weight" }.forEach { o.remove(it) }
+            KEYS.filter { it != "wake" && it != "weight" && it != "sessions" }.forEach { o.remove(it) }
             sp.edit().putString("manual", o.toString()).putString("manual_day", today()).apply()
         }
         return o
@@ -174,7 +174,7 @@ class TaqatiStore(context: Context) {
         val KEYS = arrayOf(
             "sleep", "wake", "quality", "stress", "energy", "fatigue", "soreness",
             "pain", "last", "kcal", "protein", "carbs", "fat", "water", "mealTime",
-            "steps", "weight"
+            "steps", "weight", "sessions"
         )
     }
 }
