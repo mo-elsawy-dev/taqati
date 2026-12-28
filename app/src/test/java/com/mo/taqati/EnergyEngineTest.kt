@@ -162,6 +162,103 @@ class EnergyEngineTest {
         assertEquals(176.0, EnergyEngine.MAX_HR, 0.001)
     }
 
+    // ---------------------------------------------------------------- v5.0
+
+    @Test
+    fun readinessIsSeparateFromRecoveryAndAnswersTrainingCapacity() {
+        val o = EnergyEngine.compute(base())
+        assertTrue("الاستعداد لازم يكون رقم موجود: ${o.readiness}", o.readiness in 0..100)
+        assertTrue("الاستعداد مش نسخة من التعافي", o.readiness != o.recovery)
+        assertTrue("الاستعداد ليه أجزاء معلنة: ${o.readinessParts.size}", o.readinessParts.size == 5)
+        assertTrue("أجزاء الاستعداد ليها مصدر",
+            o.readinessParts.all { it.source == "measured" || it.source == "manual" || it.source == "estimate" || it.source == "none" })
+
+        val nothing = EnergyEngine.compute(EnergyEngine.In(minutesAwake = 300.0, hourNow = 12.0))
+        assertEquals("من غير بيانات مفيش استعداد", -1, nothing.readiness)
+    }
+
+    @Test
+    fun accumulatedLoadHitsReadinessHarderThanRecovery() {
+        val low = EnergyEngine.compute(
+            base().copy(steps = 1200.0, activeKcal = 90.0, load48 = 40.0, load72 = 35.0)
+        )
+        val high = EnergyEngine.compute(
+            base().copy(
+                steps = 14000.0, activeKcal = 900.0, exerciseMinutes = 70.0,
+                vigorousMinutes = 40.0, moderateMinutes = 30.0, load48 = 180.0, load72 = 160.0
+            )
+        )
+        assertTrue("يوم بحمل عالي الاستعداد أقل: ${low.readiness} · ${high.readiness}", high.readiness < low.readiness)
+        assertTrue(
+            "الحمل التراكمي لازم يفرق في الاستعداد أكتر من التعافي: " +
+                "استعداد ${low.readiness}->${high.readiness} · تعافي ${low.recovery}->${high.recovery}",
+            (low.readiness - high.readiness) > (low.recovery - high.recovery)
+        )
+    }
+
+    @Test
+    fun muscleGroupsComeFromLoggedSessionsWithHoursSince() {
+        val o = EnergyEngine.compute(
+            base().copy(
+                sessions = listOf(
+                    EnergyEngine.Session("upper", 50.0, 60.0),
+                    EnergyEngine.Session("lower", 5.0, 70.0)
+                )
+            )
+        )
+        val upper = o.groups.firstOrNull { it.key == "upper" }
+        val lower = o.groups.firstOrNull { it.key == "lower" }
+        assertTrue("العلوي لازم يكون مسجّل", upper != null)
+        assertTrue("الرجل لازم تكون مسجّلة", lower != null)
+        assertEquals(50.0, upper!!.hoursSince, 0.01)
+        assertEquals(5.0, lower!!.hoursSince, 0.01)
+        assertTrue("العلوي استشفى بعد 50 ساعة: ${upper.recovery}", upper.ready)
+        assertTrue("الرجل لسه بعد 5 ساعات: ${lower.recovery}", !lower.ready)
+    }
+
+    @Test
+    fun recommendationPicksTheRecoveredGroupInsteadOfAlternating() {
+        val o = EnergyEngine.compute(
+            base().copy(
+                sessions = listOf(
+                    EnergyEngine.Session("upper", 50.0, 60.0),
+                    EnergyEngine.Session("lower", 5.0, 70.0)
+                )
+            )
+        )
+        assertEquals("تمارين مقاومة ثقيلة (علوي)", o.rec)
+    }
+
+    @Test
+    fun noRecoveredGroupBlocksResistanceTraining() {
+        val o = EnergyEngine.compute(
+            base().copy(sessions = listOf(EnergyEngine.Session("lower", 5.0, 70.0)))
+        )
+        assertEquals("إطالات واستشفاء", o.rec)
+        assertTrue("لازم يقول إن المجموعة لسه بتستشفى: ${o.why}", o.why.contains("85%"))
+    }
+
+    @Test
+    fun withoutLoggedSessionsTheOldFocusRuleStands() {
+        val o = EnergyEngine.compute(base().copy(lastStrength = "upper"))
+        assertEquals("تمارين مقاومة ثقيلة (سفلي)", o.rec)
+    }
+
+    @Test
+    fun predictionStartsAtTheCurrentScoreAndStaysInRange() {
+        val o = EnergyEngine.compute(base())
+        assertEquals("التوقع 5 ساعات", 5, o.predict.size)
+        assertEquals("التوقع بيبدأ من الرقم الحالي", o.available, o.predict[0])
+        assertTrue("التوقع داخل 0..100", o.predict.all { it in 0..100 })
+        for (i in 1 until o.predict.size) {
+            assertTrue("التوقع بينزل مع الوقت: ${o.predict}", o.predict[i] <= o.predict[i - 1])
+        }
+        assertEquals("بداية التوقع عند الساعة الحالية", 12, o.predictStartHour)
+
+        val nothing = EnergyEngine.compute(EnergyEngine.In(minutesAwake = 300.0, hourNow = 12.0))
+        assertTrue("من غير طاقة متاحة مفيش توقع", nothing.predict.isEmpty())
+    }
+
     @Test
     fun formulaStaysInsideRange() {
         val o = EnergyEngine.compute(base())
