@@ -40,6 +40,10 @@ data class HealthSnapshot(
     val mindfulnessMinutes: Double? = null,
     val weightKg: Double? = null,
     val heartRateAvg: Double? = null,
+    /** دقائق اليوم لبدايات الأحداث: علامات على منحنى النهارده. */
+    val sessionStarts: List<Int> = emptyList(),
+    val mealStarts: List<Int> = emptyList(),
+    val walkStarts: List<Int> = emptyList(),
     val available: List<String> = emptyList(),
     val missing: List<String> = emptyList()
 )
@@ -82,6 +86,19 @@ object HealthReader {
         val today = TimeRangeFilter.between(midnight, now)
         val available = ArrayList<String>()
         val missing = ArrayList<String>()
+        val sessionStarts = ArrayList<Int>()
+        val mealStarts = ArrayList<Int>()
+        val walkStarts = ArrayList<Int>()
+        fun minuteOf(t: Instant): Int {
+            val z = t.atZone(zone)
+            return z.hour * 60 + z.minute
+        }
+        /** علامات متزاحمة على نفس الجزء من المنحنى مش مفيدة، فبنبعد بينهم 20 دقيقة. */
+        fun addMarker(list: ArrayList<Int>, minute: Int, minGap: Int, cap: Int) {
+            if (list.size >= cap) return
+            if (list.any { kotlin.math.abs(it - minute) < minGap }) return
+            list.add(minute)
+        }
 
         var sleepHours: Double? = null
         var sleepEfficiency: Double? = null
@@ -196,6 +213,19 @@ object HealthReader {
             }
         } else missing.add("الخطوات")
 
+        // بدايات فترات مشي واضحة (250 خطوة أو أكتر في الفترة) للعلامات على المنحنى
+        if (can(StepsRecord::class)) {
+            try {
+                val buckets = client.readRecords(ReadRecordsRequest(StepsRecord::class, today)).records
+                    .sortedBy { it.startTime }
+                for (b in buckets) {
+                    if (b.count < 250) continue
+                    addMarker(walkStarts, minuteOf(b.startTime), 30, 5)
+                }
+            } catch (e: Exception) {
+            }
+        }
+
         if (can(DistanceRecord::class)) {
             try {
                 distanceKm = client.aggregate(
@@ -238,6 +268,7 @@ object HealthReader {
                 for (s in sessions) {
                     val minutes = Duration.between(s.startTime, s.endTime).toMinutes().toDouble()
                     if (minutes <= 0.0) continue
+                    addMarker(sessionStarts, minuteOf(s.startTime), 15, 6)
                     total += minutes
                     // الشدة من كثافة السعرات النشطة داخل الجلسة (kcal/دقيقة)
                     val intensity = try {
@@ -276,6 +307,7 @@ object HealthReader {
                     carbsG = recs.sumOf { it.totalCarbohydrate?.inGrams ?: 0.0 }
                     proteinG = recs.sumOf { it.protein?.inGrams ?: 0.0 }
                     fatG = recs.sumOf { it.totalFat?.inGrams ?: 0.0 }
+                    for (r in recs) addMarker(mealStarts, minuteOf(r.startTime), 20, 6)
                     val last = recs.maxByOrNull { it.endTime }
                     if (last != null) {
                         lastMealMinutes = Duration.between(last.endTime, now).toMinutes().toDouble()
@@ -344,6 +376,7 @@ object HealthReader {
             kcalIn = kcalIn, carbsG = carbsG, proteinG = proteinG, fatG = fatG,
             lastMealMinutes = lastMealMinutes, waterL = waterL, mindfulnessMinutes = mindfulnessMinutes,
             weightKg = weightKg, heartRateAvg = heartRateAvg,
+            sessionStarts = sessionStarts, mealStarts = mealStarts, walkStarts = walkStarts,
             available = available, missing = missing
         )
     }
