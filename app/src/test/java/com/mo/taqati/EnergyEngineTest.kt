@@ -259,6 +259,73 @@ class EnergyEngineTest {
         assertTrue("من غير طاقة متاحة مفيش توقع", nothing.predict.isEmpty())
     }
 
+    // ---------------------------------------------------------------- v6.0
+
+    @Test
+    fun bodyMapZonesComeFromLoggedSessions() {
+        val o = EnergyEngine.compute(
+            base().copy(
+                sessions = listOf(
+                    EnergyEngine.Session("upper", 50.0, 60.0),
+                    EnergyEngine.Session("lower", 5.0, 70.0)
+                )
+            )
+        )
+        fun z(k: String) = o.zones.first { it.key == k }
+        assertEquals("الصدر من جلسة علوي استشفى", "ready", z("chest").state)
+        assertEquals("الكتف كذلك", "ready", z("shoulders").state)
+        assertEquals("الذراع كذلك", "ready", z("arms").state)
+        assertEquals("الفخذ الأمامي لسه بعد 5 ساعات", "not", z("quads").state)
+        assertEquals("السمانة كذلك", "not", z("calves").state)
+        assertEquals(50.0, z("chest").hoursSince!!, 0.01)
+        assertEquals(9, o.zones.size)
+    }
+
+    @Test
+    fun bodyMapZonesWithoutDataStayUnknown() {
+        val o = EnergyEngine.compute(base().copy(sessions = listOf(EnergyEngine.Session("push", 50.0, 55.0))))
+        fun z(k: String) = o.zones.first { it.key == k }
+        assertEquals("الظهر مش من ضمن جلسة دفع، فمفيش بيانات", "unknown", z("back").state)
+        assertEquals(-1, z("back").recovery)
+        assertEquals(null, z("back").hoursSince)
+        assertEquals("الفخذ الأمامي مش من ضمن جلسة دفع", "unknown", z("quads").state)
+        assertEquals("الصدر من جلسة الدفع", "ready", z("chest").state)
+    }
+
+    @Test
+    fun zoneRecoveryMovesThroughItsStates() {
+        fun stateAt(h: Double) = EnergyEngine.compute(
+            base().copy(sessions = listOf(EnergyEngine.Session("lower", h, 60.0)))
+        ).zones.first { it.key == "quads" }.state
+        assertEquals("لسه بعد 10 ساعات", "not", stateAt(10.0))
+        assertEquals("بتستشفى بعد 35 ساعة", "recovering", stateAt(35.0))
+        assertEquals("جاهزة بعد 65 ساعة", "ready", stateAt(65.0))
+    }
+
+    @Test
+    fun exertionCeilingComesFromHisOwnRecentLoad() {
+        val o = EnergyEngine.compute(base().copy(loadHistory = listOf(40.0, 60.0, 80.0)))
+        assertEquals("السقف = متوسط 60 × 1.25 = 75", 75, o.exertionCeiling)
+        assertEquals("المجهود هو حمل النهارده", o.load, o.exertion)
+
+        val noHistory = EnergyEngine.compute(base())
+        assertEquals("من غير سجل السقف 100", 100, noHistory.exertionCeiling)
+
+        val lowHistory = EnergyEngine.compute(base().copy(loadHistory = listOf(10.0, 10.0, 10.0)))
+        assertEquals("السقف مابينزلش تحت 60", 60, lowHistory.exertionCeiling)
+
+        val highHistory = EnergyEngine.compute(base().copy(loadHistory = listOf(100.0, 100.0, 100.0)))
+        assertEquals("السقف مابيعديش 100", 100, highHistory.exertionCeiling)
+    }
+
+    @Test
+    fun sleepScoreIsAvailableOnlyWithSleepData() {
+        val o = EnergyEngine.compute(base())
+        assertTrue("النوم محسوب: ${o.sleepScore}", o.sleepScore in 0..100)
+        val nothing = EnergyEngine.compute(EnergyEngine.In(minutesAwake = 300.0, hourNow = 12.0))
+        assertEquals(-1, nothing.sleepScore)
+    }
+
     @Test
     fun formulaStaysInsideRange() {
         val o = EnergyEngine.compute(base())
