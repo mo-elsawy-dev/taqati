@@ -83,7 +83,7 @@ object BodyBattery {
             fun bucketAt(t: Instant) = bucketList.firstOrNull { !it.startTime.isAfter(t) && it.endTime.isAfter(t) }
 
             val rest = snap.rhr ?: 60.0
-            val maxHr = EnergyEngine.MAX_HR
+            val maxHr = EnergyEngine.HR_MAX
             val curve = arrayListOf(level.toInt())
             var t = wake
             var slots = 0

@@ -3,8 +3,6 @@ package com.mo.taqati
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.InstantRecord
-import androidx.health.connect.client.records.IntervalRecord
 import androidx.health.connect.client.records.DistanceRecord
 import androidx.health.connect.client.records.ExerciseSessionRecord
 import androidx.health.connect.client.records.HeartRateRecord
@@ -30,9 +28,15 @@ import java.time.format.DateTimeFormatter
  */
 object Diagnostics {
 
+    /** وقت نهاية/تسجيل السجل — بأنواعه الملموسة لأن واجهات InstantRecord/IntervalRecord داخلية. */
     private fun endOf(r: Record): Instant? = when (r) {
-        is IntervalRecord -> r.endTime
-        is InstantRecord -> r.time
+        is SleepSessionRecord -> r.endTime
+        is ExerciseSessionRecord -> r.endTime
+        is StepsRecord -> r.endTime
+        is DistanceRecord -> r.endTime
+        is HeartRateRecord -> r.endTime
+        is RestingHeartRateRecord -> r.time
+        is HeartRateVariabilityRmssdRecord -> r.time
         else -> null
     }
 
