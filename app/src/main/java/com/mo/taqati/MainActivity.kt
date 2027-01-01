@@ -1,5 +1,9 @@
 package com.mo.taqati
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.os.Bundle
 import android.webkit.JavascriptInterface
 import android.webkit.WebView
@@ -100,6 +104,48 @@ class MainActivity : ComponentActivity() {
         @JavascriptInterface
         fun syncNow() {
             runOnUiThread { doSync(manual = true) }
+        }
+
+        /** شاشة التشخيص: قراءة كل نوع سجل من Health Connect ورد النتيجة للصفحة. */
+        @JavascriptInterface
+        fun diagnostics() {
+            lifecycleScope.launch {
+                val json = try {
+                    Diagnostics.read(this@MainActivity)
+                } catch (e: Exception) {
+                    "{\"error\":\"" + (e.message ?: "unknown") + "\"}"
+                }
+                web.post {
+                    web.evaluateJavascript(
+                        "window.onDiagnostics && window.onDiagnostics(" + json + ")", null
+                    )
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun copyText(text: String) {
+            try {
+                val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+                cm.setPrimaryClip(ClipData.newPlainText("طاقتي", text))
+                toast("تم النسخ")
+            } catch (e: Exception) {
+                toast("تعذر النسخ")
+            }
+        }
+
+        @JavascriptInterface
+        fun shareText(text: String) {
+            try {
+                val send = Intent(Intent.ACTION_SEND)
+                send.type = "text/plain"
+                send.putExtra(Intent.EXTRA_TEXT, text)
+                val chooser = Intent.createChooser(send, "مشاركة تشخيص طاقتي")
+                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                startActivity(chooser)
+            } catch (e: Exception) {
+                toast("تعذر المشاركة")
+            }
         }
     }
 

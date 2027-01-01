@@ -3,7 +3,14 @@ package com.mo.taqati
 import android.content.Context
 import androidx.health.connect.client.HealthConnectClient
 import androidx.health.connect.client.permission.HealthPermission
-import androidx.health.connect.client.records.*
+import androidx.health.connect.client.records.DistanceRecord
+import androidx.health.connect.client.records.ExerciseSessionRecord
+import androidx.health.connect.client.records.HeartRateRecord
+import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord
+import androidx.health.connect.client.records.Record
+import androidx.health.connect.client.records.RestingHeartRateRecord
+import androidx.health.connect.client.records.SleepSessionRecord
+import androidx.health.connect.client.records.StepsRecord
 import androidx.health.connect.client.request.AggregateRequest
 import androidx.health.connect.client.request.ReadRecordsRequest
 import androidx.health.connect.client.time.TimeRangeFilter
@@ -13,63 +20,69 @@ import java.time.LocalDate
 import java.time.ZoneId
 
 /**
- * قراءة Samsung Health عبر Health Connect لمحرك الطاقة.
+ * قراءة Samsung Health عبر Health Connect لمحرك 7.0.
  *
- * كل نوع بيانات يُقرأ على حدة: النوع اللي الجهاز أو Samsung Health ما بيكتبهوش بيرجع null
- * ويُسجَّل في missing — ما بنحطش صفر مكان بيانات مش موجودة.
+ * كل نوع بيانات بيتقرأ لوحده: النوع اللي Samsung Health ما بيكتبهوش بيرجع فاضي ويتسجل في missing،
+ * وما بنحطش صفر مكان بيانات مش موجودة.
  */
+data class RawSession(
+    val daysAgo: Int = 0,
+    val hoursAgo: Double = 0.0,
+    val minutes: Double? = null,
+    val avgHr: Double? = null
+)
+
 data class HealthSnapshot(
     val sleepHours: Double? = null,
     val sleepEfficiency: Double? = null,
     val wakeMinutes: Int? = null,
-    val hrv: Double? = null,
+    /** ساعات النوم لكل ليلة في آخر 14 ليلة، الأقدم الأول. */
+    val sleepNights: List<Double> = emptyList(),
     val rhr: Double? = null,
+    /** قراءة نبض الراحة اليومية لآخر 28 يوم، الأقدم الأول. */
+    val rhrHistory: List<Double> = emptyList(),
+    val hrv: Double? = null,
+    val hrvHistory: List<Double> = emptyList(),
     val steps: Double? = null,
     val distanceKm: Double? = null,
-    val activeKcal: Double? = null,
-    val totalKcalOut: Double? = null,
     val exerciseMinutes: Double? = null,
-    val vigorousMinutes: Double? = null,
-    val moderateMinutes: Double? = null,
-    val kcalIn: Double? = null,
-    val carbsG: Double? = null,
-    val proteinG: Double? = null,
-    val fatG: Double? = null,
-    val lastMealMinutes: Double? = null,
-    val waterL: Double? = null,
-    val mindfulnessMinutes: Double? = null,
-    val weightKg: Double? = null,
-    val heartRateAvg: Double? = null,
-    /** دقائق اليوم لبدايات الأحداث: علامات على منحنى النهارده. */
-    val sessionStarts: List<Int> = emptyList(),
-    val mealStarts: List<Int> = emptyList(),
-    val walkStarts: List<Int> = emptyList(),
+    /** جلسات التمرين في آخر 28 يوم مع متوسط النبض لو النبض متاح. */
+    val sessions: List<RawSession> = emptyList(),
     val available: List<String> = emptyList(),
     val missing: List<String> = emptyList()
 )
 
-@OptIn(androidx.health.connect.client.feature.ExperimentalMindfulnessSessionApi::class)
 object HealthReader {
 
     const val BG_PERMISSION = "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
 
-    private val types = listOf(
+    /** كل أنواع السجلات اللي التطبيق بيقرأها — شاشة التشخيص بتعرضها واحدة واحدة. */
+    val types = listOf(
         SleepSessionRecord::class,
-        HeartRateRecord::class,
         RestingHeartRateRecord::class,
         HeartRateVariabilityRmssdRecord::class,
+        HeartRateRecord::class,
         StepsRecord::class,
         DistanceRecord::class,
-        ActiveCaloriesBurnedRecord::class,
-        TotalCaloriesBurnedRecord::class,
-        ExerciseSessionRecord::class,
-        NutritionRecord::class,
-        HydrationRecord::class,
-        MindfulnessSessionRecord::class,
-        WeightRecord::class
+        ExerciseSessionRecord::class
+    )
+
+    val typeLabels = mapOf(
+        "SleepSessionRecord" to "جلسات النوم",
+        "RestingHeartRateRecord" to "نبض الراحة",
+        "HeartRateVariabilityRmssdRecord" to "HRV (RMSSD)",
+        "HeartRateRecord" to "النبض",
+        "StepsRecord" to "الخطوات",
+        "DistanceRecord" to "المسافة",
+        "ExerciseSessionRecord" to "جلسات التمرين"
     )
 
     fun permissions(): Set<String> = types.map { HealthPermission.getReadPermission(it) }.toSet()
+
+    private fun minuteOf(t: Instant, zone: ZoneId): Int {
+        val z = t.atZone(zone)
+        return z.hour * 60 + z.minute
+    }
 
     /** يقرأ كل الأنواع المسموح بها. null = Health Connect نفسه غير متاح. */
     suspend fun read(ctx: Context, requireBackground: Boolean): HealthSnapshot? {
@@ -82,302 +95,198 @@ object HealthReader {
 
         val now = Instant.now()
         val zone = ZoneId.systemDefault()
-        val midnight = LocalDate.now().atStartOfDay(zone).toInstant()
-        val today = TimeRangeFilter.between(midnight, now)
+        val todayStart = LocalDate.now().atStartOfDay(zone).toInstant()
+        val today = TimeRangeFilter.between(todayStart, now)
         val available = ArrayList<String>()
         val missing = ArrayList<String>()
-        val sessionStarts = ArrayList<Int>()
-        val mealStarts = ArrayList<Int>()
-        val walkStarts = ArrayList<Int>()
-        fun minuteOf(t: Instant): Int {
-            val z = t.atZone(zone)
-            return z.hour * 60 + z.minute
-        }
-        /** علامات متزاحمة على نفس الجزء من المنحنى مش مفيدة، فبنبعد بينهم 20 دقيقة. */
-        fun addMarker(list: ArrayList<Int>, minute: Int, minGap: Int, cap: Int) {
-            if (list.size >= cap) return
-            if (list.any { kotlin.math.abs(it - minute) < minGap }) return
-            list.add(minute)
-        }
 
         var sleepHours: Double? = null
         var sleepEfficiency: Double? = null
         var wakeMinutes: Int? = null
-        var hrv: Double? = null
+        val sleepNights = ArrayList<Double>()
         var rhr: Double? = null
+        val rhrHistory = ArrayList<Double>()
+        var hrv: Double? = null
+        val hrvHistory = ArrayList<Double>()
         var steps: Double? = null
         var distanceKm: Double? = null
-        var activeKcal: Double? = null
-        var totalKcalOut: Double? = null
         var exerciseMinutes: Double? = null
-        var vigorousMinutes: Double? = null
-        var moderateMinutes: Double? = null
-        var kcalIn: Double? = null
-        var carbsG: Double? = null
-        var proteinG: Double? = null
-        var fatG: Double? = null
-        var lastMealMinutes: Double? = null
-        var waterL: Double? = null
-        var mindfulnessMinutes: Double? = null
-        var weightKg: Double? = null
-        var heartRateAvg: Double? = null
+        val sessions = ArrayList<RawSession>()
 
-        // ---------- النوم ----------
+        // ------------------------------------------------------------- النوم
         if (can(SleepSessionRecord::class)) {
             try {
-                val nights = client.readRecords(
+                val recs = client.readRecords(
                     ReadRecordsRequest(
                         SleepSessionRecord::class,
-                        TimeRangeFilter.between(midnight.minus(Duration.ofHours(14)), now)
+                        TimeRangeFilter.between(todayStart.minus(Duration.ofDays(15)), now),
+                        ascendingOrder = true
                     )
-                ).records.filter { it.endTime.isAfter(midnight) }
-                val main = nights.maxByOrNull { Duration.between(it.startTime, it.endTime) }
+                ).records
+                val awakeStages = setOf(
+                    SleepSessionRecord.STAGE_TYPE_AWAKE,
+                    SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED,
+                    SleepSessionRecord.STAGE_TYPE_OUT_OF_BED
+                )
+                fun asleepMinutes(s: SleepSessionRecord): Double {
+                    val bed = Duration.between(s.startTime, s.endTime).toMinutes().toDouble()
+                    val awake = s.stages.filter { it.stage in awakeStages }
+                        .sumOf { Duration.between(it.startTime, it.endTime).toMinutes().toDouble() }
+                    return (bed - awake).coerceAtLeast(0.0)
+                }
+                // كل جلسة بتتنسب لليوم اللي صحيت فيه
+                val byNight = LinkedHashMap<LocalDate, Double>()
+                for (s in recs) {
+                    val night = s.endTime.atZone(zone).toLocalDate()
+                    byNight[night] = (byNight[night] ?: 0.0) + asleepMinutes(s)
+                }
+                for (n in byNight.entries.sortedBy { it.key }) {
+                    if (n.value > 0.0) sleepNights.add(Math.round(n.value / 6.0) / 10.0)
+                }
+                val lastNight = byNight.entries.maxByOrNull { it.key }
+                val main = recs.filter { it.endTime.atZone(zone).toLocalDate() == lastNight?.key }
+                    .maxByOrNull { Duration.between(it.startTime, it.endTime) }
                 if (main != null) {
-                    val awakeStages = setOf(
-                        SleepSessionRecord.STAGE_TYPE_AWAKE,
-                        SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED,
-                        SleepSessionRecord.STAGE_TYPE_OUT_OF_BED
-                    )
                     val inBed = Duration.between(main.startTime, main.endTime).toMinutes().toDouble()
-                    val awakeMin = main.stages.filter { it.stage in awakeStages }
-                        .sumOf { Duration.between(it.startTime, it.endTime).toMinutes() }.toDouble()
-                    val asleep = (inBed - awakeMin).coerceAtLeast(0.0)
+                    val asleep = asleepMinutes(main)
                     if (asleep > 0.0) {
-                        // القيلولة بتحسب نوم، بس وقت الصحيان جواها مش نوم، وكفاءة النوم تفضل على الجلسة الأساسية
-                        val naps = nights.filter { it !== main && (it.startTime >= main.endTime || it.endTime <= main.startTime) }
-                            .sumOf { s ->
-                                val bed = Duration.between(s.startTime, s.endTime).toMinutes()
-                                val awakeNap = s.stages.filter { it.stage in awakeStages }
-                                    .sumOf { Duration.between(it.startTime, it.endTime).toMinutes() }
-                                (bed - awakeNap).coerceAtLeast(0)
-                            }
-                        sleepHours = Math.round((asleep + naps) / 6.0) / 10.0
+                        sleepHours = Math.round(asleep / 6.0) / 10.0
                         if (inBed > 60.0) sleepEfficiency = (asleep / inBed).coerceIn(0.4, 1.0)
                         val wake = main.endTime.atZone(zone)
                         wakeMinutes = wake.hour * 60 + wake.minute
                         available.add("النوم")
-                    } else {
-                        missing.add("النوم")
-                    }
-                } else {
-                    missing.add("النوم")
-                }
+                    } else missing.add("النوم")
+                } else missing.add("النوم")
             } catch (e: Exception) {
                 missing.add("النوم")
             }
-        } else {
-            missing.add("النوم")
-        }
+        } else missing.add("النوم")
 
-        // ---------- نبض الراحة ----------
+        // ------------------------------------------------------- نبض الراحة
         if (can(RestingHeartRateRecord::class)) {
             try {
-                val r = client.readRecords(
+                val recs = client.readRecords(
                     ReadRecordsRequest(
-                        RestingHeartRateRecord::class, today,
-                        ascendingOrder = false, pageSize = 1
+                        RestingHeartRateRecord::class,
+                        TimeRangeFilter.between(todayStart.minus(Duration.ofDays(28)), now),
+                        ascendingOrder = true
                     )
-                ).records.firstOrNull()
-                if (r != null) {
-                    rhr = r.beatsPerMinute.toDouble(); available.add("نبض الراحة")
-                } else missing.add("نبض الراحة")
+                ).records
+                val perDay = LinkedHashMap<LocalDate, MutableList<Double>>()
+                for (r in recs) {
+                    val d = r.time.atZone(zone).toLocalDate()
+                    perDay.getOrPut(d) { ArrayList() }.add(r.beatsPerMinute.toDouble())
+                }
+                for (e in perDay.entries.sortedBy { it.key }) rhrHistory.add(e.value.average())
+                rhr = perDay[LocalDate.now(zone)]?.average()
+                    ?: rhrHistory.lastOrNull()
+                if (rhr != null) available.add("نبض الراحة") else missing.add("نبض الراحة")
             } catch (e: Exception) {
                 missing.add("نبض الراحة")
             }
         } else missing.add("نبض الراحة")
 
-        // ---------- HRV ----------
+        // ---------------------------------------------------------------- HRV
         if (can(HeartRateVariabilityRmssdRecord::class)) {
             try {
                 val recs = client.readRecords(
-                    ReadRecordsRequest(HeartRateVariabilityRmssdRecord::class, today)
+                    ReadRecordsRequest(
+                        HeartRateVariabilityRmssdRecord::class,
+                        TimeRangeFilter.between(todayStart.minus(Duration.ofDays(28)), now),
+                        ascendingOrder = true
+                    )
                 ).records
-                if (recs.isNotEmpty()) {
-                    hrv = recs.map { it.heartRateVariabilityMillis }.average()
-                    available.add("HRV")
-                } else missing.add("HRV")
+                val perDay = LinkedHashMap<LocalDate, MutableList<Double>>()
+                for (r in recs) {
+                    val d = r.time.atZone(zone).toLocalDate()
+                    perDay.getOrPut(d) { ArrayList() }.add(r.heartRateVariabilityMillis)
+                }
+                for (e in perDay.entries.sortedBy { it.key }) hrvHistory.add(e.value.average())
+                hrv = perDay[LocalDate.now(zone)]?.average() ?: hrvHistory.lastOrNull()
+                if (hrv != null) available.add("HRV") else missing.add("HRV")
             } catch (e: Exception) {
                 missing.add("HRV")
             }
         } else missing.add("HRV")
 
-        // ---------- الحركة ----------
+        // ------------------------------------------------------------ الحركة
         if (can(StepsRecord::class)) {
             try {
-                steps = client.aggregate(
-                    AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), today)
-                )[StepsRecord.COUNT_TOTAL]?.toDouble()
+                steps = client.aggregate(AggregateRequest(setOf(StepsRecord.COUNT_TOTAL), today))[StepsRecord.COUNT_TOTAL]
+                    ?.toDouble()
                 if (steps != null) available.add("الخطوات") else missing.add("الخطوات")
             } catch (e: Exception) {
                 missing.add("الخطوات")
             }
         } else missing.add("الخطوات")
 
-        // بدايات فترات مشي واضحة (250 خطوة أو أكتر في الفترة) للعلامات على المنحنى
-        if (can(StepsRecord::class)) {
-            try {
-                val buckets = client.readRecords(ReadRecordsRequest(StepsRecord::class, today)).records
-                    .sortedBy { it.startTime }
-                for (b in buckets) {
-                    if (b.count < 250) continue
-                    addMarker(walkStarts, minuteOf(b.startTime), 30, 5)
-                }
-            } catch (e: Exception) {
-            }
-        }
-
         if (can(DistanceRecord::class)) {
             try {
-                distanceKm = client.aggregate(
-                    AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), today)
-                )[DistanceRecord.DISTANCE_TOTAL]?.inKilometers
+                distanceKm = client.aggregate(AggregateRequest(setOf(DistanceRecord.DISTANCE_TOTAL), today))[DistanceRecord.DISTANCE_TOTAL]
+                    ?.inKilometers
                 if (distanceKm != null) available.add("المسافة") else missing.add("المسافة")
             } catch (e: Exception) {
                 missing.add("المسافة")
             }
         } else missing.add("المسافة")
 
-        if (can(ActiveCaloriesBurnedRecord::class)) {
-            try {
-                activeKcal = client.aggregate(
-                    AggregateRequest(setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL), today)
-                )[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories
-                if (activeKcal != null) available.add("السعرات النشطة") else missing.add("السعرات النشطة")
-            } catch (e: Exception) {
-                missing.add("السعرات النشطة")
-            }
-        } else missing.add("السعرات النشطة")
-
-        if (can(TotalCaloriesBurnedRecord::class)) {
-            try {
-                totalKcalOut = client.aggregate(
-                    AggregateRequest(setOf(TotalCaloriesBurnedRecord.ENERGY_TOTAL), today)
-                )[TotalCaloriesBurnedRecord.ENERGY_TOTAL]?.inKilocalories
-                if (totalKcalOut != null) available.add("إجمالي السعرات المحروقة")
-            } catch (e: Exception) {
-            }
-        }
-
-        // ---------- التمارين ----------
+        // ----------------------------------------------------------- التمارين
         if (can(ExerciseSessionRecord::class)) {
             try {
-                val sessions = client.readRecords(ReadRecordsRequest(ExerciseSessionRecord::class, today)).records
-                var total = 0.0
-                var vig = 0.0
-                var mod = 0.0
-                for (s in sessions) {
+                val recs = client.readRecords(
+                    ReadRecordsRequest(
+                        ExerciseSessionRecord::class,
+                        TimeRangeFilter.between(todayStart.minus(Duration.ofDays(28)), now),
+                        ascendingOrder = true
+                    )
+                ).records
+                var todayMinutes = 0.0
+                for (s in recs) {
                     val minutes = Duration.between(s.startTime, s.endTime).toMinutes().toDouble()
                     if (minutes <= 0.0) continue
-                    addMarker(sessionStarts, minuteOf(s.startTime), 15, 6)
-                    total += minutes
-                    // الشدة من كثافة السعرات النشطة داخل الجلسة (kcal/دقيقة)
-                    val intensity = try {
-                        val kcal = client.aggregate(
-                            AggregateRequest(
-                                setOf(ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL),
-                                TimeRangeFilter.between(s.startTime, s.endTime)
-                            )
-                        )[ActiveCaloriesBurnedRecord.ACTIVE_CALORIES_TOTAL]?.inKilocalories
-                        if (kcal != null) kcal / minutes else null
-                    } catch (e: Exception) {
-                        null
+                    if (s.startTime.isAfter(todayStart)) todayMinutes += minutes
+                    val daysAgo = Duration.between(s.endTime, now).toDays().toInt().coerceAtLeast(0)
+                    val hoursAgo = Duration.between(s.endTime, now).toMinutes() / 60.0
+                    var avgHr: Double? = null
+                    if (can(HeartRateRecord::class) && minutes >= 5.0) {
+                        try {
+                            val hr = client.readRecords(
+                                ReadRecordsRequest(
+                                    HeartRateRecord::class,
+                                    TimeRangeFilter.between(s.startTime, s.endTime)
+                                )
+                            ).records.flatMap { r -> r.samples.map { it.beatsPerMinute.toDouble() } }
+                            if (hr.size >= 5) avgHr = hr.average()
+                        } catch (e: Exception) {
+                        }
                     }
-                    when {
-                        intensity == null -> mod += minutes
-                        intensity >= 9.0 -> vig += minutes
-                        intensity >= 4.5 -> mod += minutes
-                        else -> Unit // حركة خفيفة جدًا: محسوبة في الإجمالي فقط
-                    }
+                    sessions.add(RawSession(daysAgo, hoursAgo.coerceAtLeast(0.0), minutes, avgHr))
                 }
-                exerciseMinutes = total
-                vigorousMinutes = vig
-                moderateMinutes = mod
-                available.add("التمارين")
+                exerciseMinutes = todayMinutes
+                available.add("جلسات التمرين")
             } catch (e: Exception) {
-                missing.add("التمارين")
+                missing.add("جلسات التمرين")
             }
-        } else missing.add("التمارين")
-
-        // ---------- التغذية ----------
-        if (can(NutritionRecord::class)) {
-            try {
-                val recs = client.readRecords(ReadRecordsRequest(NutritionRecord::class, today)).records
-                if (recs.isNotEmpty()) {
-                    kcalIn = recs.sumOf { it.energy?.inKilocalories ?: 0.0 }
-                    carbsG = recs.sumOf { it.totalCarbohydrate?.inGrams ?: 0.0 }
-                    proteinG = recs.sumOf { it.protein?.inGrams ?: 0.0 }
-                    fatG = recs.sumOf { it.totalFat?.inGrams ?: 0.0 }
-                    for (r in recs) addMarker(mealStarts, minuteOf(r.startTime), 20, 6)
-                    val last = recs.maxByOrNull { it.endTime }
-                    if (last != null) {
-                        lastMealMinutes = Duration.between(last.endTime, now).toMinutes().toDouble()
-                            .coerceAtLeast(0.0)
-                    }
-                    available.add("التغذية")
-                } else missing.add("التغذية")
-            } catch (e: Exception) {
-                missing.add("التغذية")
-            }
-        } else missing.add("التغذية")
-
-        // ---------- الترطيب ----------
-        if (can(HydrationRecord::class)) {
-            try {
-                waterL = client.aggregate(
-                    AggregateRequest(setOf(HydrationRecord.VOLUME_TOTAL), today)
-                )[HydrationRecord.VOLUME_TOTAL]?.inLiters
-                if (waterL != null) available.add("الترطيب") else missing.add("الترطيب")
-            } catch (e: Exception) {
-                missing.add("الترطيب")
-            }
-        } else missing.add("الترطيب")
-
-        // ---------- الإجهاد: Health Connect ما فيهوش نوع stress ----------
-        if (can(MindfulnessSessionRecord::class)) {
-            try {
-                val recs = client.readRecords(ReadRecordsRequest(MindfulnessSessionRecord::class, today)).records
-                if (recs.isNotEmpty()) {
-                    mindfulnessMinutes = recs.sumOf {
-                        Duration.between(it.startTime, it.endTime).toMinutes()
-                    }.toDouble()
-                    available.add("جلسات التأمل (بديل تقريبي للإجهاد)")
-                }
-            } catch (e: Exception) {
-            }
-        }
-
-        // ---------- الجسم ----------
-        val month = TimeRangeFilter.between(now.minus(Duration.ofDays(28)), now)
-        if (can(WeightRecord::class)) {
-            try {
-                weightKg = client.readRecords(
-                    ReadRecordsRequest(WeightRecord::class, month, ascendingOrder = false, pageSize = 1)
-                ).records.firstOrNull()?.weight?.inKilograms
-                if (weightKg != null) available.add("الوزن") else missing.add("الوزن")
-            } catch (e: Exception) {
-                missing.add("الوزن")
-            }
-        } else missing.add("الوزن")
-
-        if (can(HeartRateRecord::class)) {
-            try {
-                val hr = client.aggregate(AggregateRequest(setOf(HeartRateRecord.BPM_AVG), today))
-                heartRateAvg = hr[HeartRateRecord.BPM_AVG]?.toDouble()
-                if (heartRateAvg != null) available.add("النبض")
-            } catch (e: Exception) {
-            }
-        }
+        } else missing.add("جلسات التمرين")
 
         return HealthSnapshot(
-            sleepHours = sleepHours, sleepEfficiency = sleepEfficiency, wakeMinutes = wakeMinutes,
-            hrv = hrv, rhr = rhr, steps = steps, distanceKm = distanceKm,
-            activeKcal = activeKcal, totalKcalOut = totalKcalOut,
-            exerciseMinutes = exerciseMinutes, vigorousMinutes = vigorousMinutes, moderateMinutes = moderateMinutes,
-            kcalIn = kcalIn, carbsG = carbsG, proteinG = proteinG, fatG = fatG,
-            lastMealMinutes = lastMealMinutes, waterL = waterL, mindfulnessMinutes = mindfulnessMinutes,
-            weightKg = weightKg, heartRateAvg = heartRateAvg,
-            sessionStarts = sessionStarts, mealStarts = mealStarts, walkStarts = walkStarts,
-            available = available, missing = missing
+            sleepHours = sleepHours,
+            sleepEfficiency = sleepEfficiency,
+            wakeMinutes = wakeMinutes,
+            sleepNights = sleepNights,
+            rhr = rhr,
+            rhrHistory = rhrHistory,
+            hrv = hrv,
+            hrvHistory = hrvHistory,
+            steps = steps,
+            distanceKm = distanceKm,
+            exerciseMinutes = exerciseMinutes,
+            sessions = sessions,
+            available = available,
+            missing = missing
         )
     }
+
+    /** دقيقة اليوم لوقت معيّن — مستخدمة في العلامات على المنحنى. */
+    fun minuteOfDay(t: Instant, zone: ZoneId = ZoneId.systemDefault()): Int = minuteOf(t, zone)
 }
