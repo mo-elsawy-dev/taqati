@@ -39,11 +39,13 @@ object SleepMerge {
     )
 
     /**
-     * يوم النوم بيمتد من الظهر للظهر: النوم اللي بيخلص بعد نص الليل بيتنسب لليوم اللي قبله،
-     * والقيلولة اللي بعد الضهر بتنضم لنفس اليوم، فمفيش "يوم" فاضي فيه قيلولة بس.
+     * يوم النوم بيبدأ 6 المسا: أي نوم بيخلص بعد كده بيتنسب لليوم اللي قبله، فقيلولة العصر
+     * بتنضم لنوم الليلة اللي قبلها، وقيلولة المسا بتنضم لنوم الليل اللي بعدها، ومفيش "يوم" فاضي فيه قيلولة بس.
      */
+    const val DAY_SHIFT_HOURS = 18L
+
     fun sleepDay(endMillis: Long, zone: ZoneId): LocalDate =
-        Instant.ofEpochMilli(endMillis - 12L * 3600L * 1000L).atZone(zone).toLocalDate()
+        Instant.ofEpochMilli(endMillis - DAY_SHIFT_HOURS * 3600L * 1000L).atZone(zone).toLocalDate()
 
     /** تجميع الليالي على أيام النوم: المجموع للعجز، وأكبر كتلة هي النوم الأساسي. */
     fun days(nights: List<Night>, zone: ZoneId): List<Day> {

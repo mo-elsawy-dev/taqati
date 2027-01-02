@@ -228,13 +228,15 @@ object EnergyEngine {
         val missing = ArrayList<String>()
 
         // ---------------------------------------------------------------- النوم
-        val duration = i.sleepHours?.let { sleepDurationScore(it) }
+        // احتياج النوم احتياج يوم كامل، فدرجة المدة بتتحسب على إجمالي يوم النوم: نوم الليل + القيلولة
+        val dayHours = i.sleepHours?.let { it + (i.napHours ?: 0.0) }
+        val duration = dayHours?.let { sleepDurationScore(it) }
         val debt = sleepDebt(i.sleepNights)
         val debtScore = debt?.let { sleepDebtScore(it) }
         val effScore = i.sleepEfficiency?.let { efficiencyScore(it) }
         val sleep = mix(duration to 0.50, debtScore to 0.30, effScore to 0.20)
         if (duration == null) missing.add("ساعات النوم")
-        if (debt == null) missing.add("سجل ليالي النوم")
+        if (debt == null) missing.add("سجل أيام النوم")
 
         // ---------------------------------------------------- نبض الراحة و HRV
         val rhrBase = stats(i.rhrHistory)
@@ -445,14 +447,15 @@ object EnergyEngine {
         indicators.add(
             Indicator(
                 key = "sleep", title = "النوم",
-                question = "نومي كفاية لاحتياجي، ولا في نقص متراكم خلال الأسبوع؟",
+                question = "نومي كفاية لاحتياجي اليومي (نوم + قيلولة)، ولا في نقص متراكم خلال الأسبوع؟",
                 value = pct(sleep), display = fmt(sleep), unit = "من 100",
-                formula = "0.50×المدة مقابل 7–9 ساعات + 0.30×نقص النوم خلال الأسبوع (آخر 7 ليالي، 8 ساعات/ليلة) + 0.20×كفاءة الجلسة",
-                reference = "Watson et al. 2015 (AASM/SRS: 7 ساعات فأكثر للبالغين)؛ Van Dongen et al. 2003 (تراكم قلة النوم على ليالي متتالية)؛ كفاءة النوم من مراحل جلسة Health Connect. نافذة نقص النوم: آخر 7 ليالي.",
+                formula = "0.50×المدة مقابل 7–9 ساعات (إجمالي يوم النوم = نوم الليل + القيلولة) + 0.30×نقص النوم خلال الأسبوع (آخر 7 أيام نوم، 8 ساعات/يوم) + 0.20×كفاءة النوم",
+                reference = "Watson et al. 2015 (AASM/SRS: 7 ساعات فأكثر لكل 24 ساعة للبالغين، فالقيلولة بتتحسب في نفس الاحتياج)؛ Van Dongen et al. 2003 (تراكم قلة النوم)؛ كفاءة النوم من مراحل جلسة Health Connect. نافذة النقص: آخر 7 أيام نوم، واليوم يبدأ 6 المسا.",
                 inputs = listOf(
-                    Item("ساعات النوم", fmt(i.sleepHours, 1), if (i.sleepHours == null) "none" else "measured"),
+                    Item("ساعات النوم (كتلة الليل)", fmt(i.sleepHours, 1), if (i.sleepHours == null) "none" else "measured"),
+                    Item("إجمالي يوم النوم (نوم + قيلولة)", fmt(dayHours, 1), if (dayHours == null) "none" else "derived"),
                     Item("نقص النوم خلال الأسبوع", if (debt == null) "غير متاح" else fmt(debt, 1) + " ساعة", if (debt == null) "none" else "derived"),
-                    Item("نافذة الحساب", "آخر 7 ليالي", "derived"),
+                    Item("نافذة الحساب", "آخر 7 أيام نوم، واليوم يبدأ 6 المسا", "derived"),
                     Item("ليالي في السجل", i.sleepNights.size.toString(), if (i.sleepNights.isEmpty()) "none" else "measured"),
                     Item("وقت في السرير", i.sleepInBed?.let { fmt(it, 1) + " ساعة" } ?: "غير متاح", if (i.sleepInBed == null) "none" else "measured"),
                     Item("جلسات الليلة", if (i.sleepSessions > 0) i.sleepSessions.toString() else "غير متاح", if (i.sleepSessions > 0) "measured" else "none"),

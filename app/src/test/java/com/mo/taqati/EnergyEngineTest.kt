@@ -177,4 +177,25 @@ class EnergyEngineTest {
         assertEquals(-1, o.sleepScore)
         assertTrue(o.missing.isNotEmpty())
     }
+
+    @Test
+    fun aNapLiftsSleepRecoveryAndEnergy() {
+        val night = base().copy(sleepHours = 6.0, sleepNights = nights(6.0))
+        val withNap = night.copy(napHours = 1.0)
+        val a = EnergyEngine.compute(night)
+        val b = EnergyEngine.compute(withNap)
+        assertTrue("درجة النوم لازم تطلع بالقيلولة: ${b.sleepScore} > ${a.sleepScore}", b.sleepScore > a.sleepScore)
+        assertTrue("التعافي لازم يطلع: ${b.recovery} > ${a.recovery}", b.recovery > a.recovery)
+        assertTrue("الطاقة المتاحة لازم تطلع: ${b.available} > ${a.available}", b.available > a.available)
+        assertTrue("الفرق لازم يبان مش رقم صغير: ${b.available - a.available}", b.available - a.available >= 3)
+        assertTrue("القيلولة لازم تظهر في مدخلات المؤشر",
+            b.ind("sleep").inputs.any { it.label.contains("قيلولة") && it.value.contains("1") })
+        assertTrue("المعادلة لازم تذكر إجمالي يوم النوم", b.ind("sleep").formula.contains("القيلولة"))
+    }
+
+    @Test
+    fun aNapCannotInventSleepWithoutANight() {
+        val o = EnergyEngine.compute(base().copy(sleepHours = null, sleepNights = emptyList(), napHours = 1.0))
+        assertEquals("من غير نوم ليل مفيش درجة نوم", -1, o.sleepScore)
+    }
 }
