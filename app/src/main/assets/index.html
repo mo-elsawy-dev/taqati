@@ -263,7 +263,7 @@ body[data-sheet=open] #sheet{transform:translateY(0)}
     <div class="setting-title">إيه اللي بيتم قياسه</div>
     <small>النوم ونبض الراحة وHRV والخطوات والمسافة وجلسات التمرين بتتقرأ من Health Connect. Hooper (تعب وإجهاد وآلام وجودة نوم) وإحساسك بالطاقة بيتسجلوا منك. مفيش أي حساب للسعرات أو الأكل في التطبيق.</small>
   </div>
-  <small>الإصدار 7.0</small>
+  <small>الإصدار 7.1</small>
 </div>
 <script>
 /* ================= ثوابت ================= */
@@ -426,7 +426,10 @@ function render(r){
 
   // النوم
   const si=ind('sleep',r);
-  $('sleepBox').innerHTML=(si?inputsTable(si):'')+'<small>دين النوم = مجموع العجز عن 8 ساعات في آخر 14 ليلة.</small>';
+  let merged='';
+  if(r.sleepSessions>1) merged='<small>الليلة دي اتدمجت من '+r.sleepSessions+' جلسات نوم من Samsung Health.</small>';
+  $('sleepBox').innerHTML=merged+(si?inputsTable(si):'')+
+    '<small>دين النوم = مجموع العجز عن 8 ساعات في آخر 14 ليلة. الرقم الكبير هو مجموع الليلة كلها، مش أطول جزء.</small>';
 
   // الحركة
   const mi=ind('movement',r);

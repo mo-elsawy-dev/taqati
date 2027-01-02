@@ -1,0 +1,81 @@
+package com.mo.taqati
+
+/**
+ * دمج جلسات النوم من Health Connect في "ليلة" واحدة.
+ *
+ * Samsung Health ممكن يكتب الليلة الواحدة كذا جلسة (قومة، أو الساعة اتشالت شوية)،
+ * وممكن كمان الموبايل والساعة يكتبوا جلسات متداخلة لنفس الليلة. الجمع العادي بيضاعف الوقت،
+ * فبنجمع الفترات (union) مش بنجمع الأرقام.
+ *
+ * pure Kotlin عشان يتختبر على الـJVM.
+ */
+object SleepMerge {
+
+    data class Session(
+        val start: Long,
+        val end: Long,
+        /** فترات الصحيان داخل الجلسة (epoch millis). */
+        val awake: List<Pair<Long, Long>> = emptyList()
+    )
+
+    data class Night(
+        val start: Long,
+        val end: Long,
+        val inBedMinutes: Double,
+        val asleepMinutes: Double,
+        val sessions: Int
+    )
+
+    /** مجموع دقائق اتحاد الفترات — التداخل بيتحسب مرة واحدة. */
+    fun unionMinutes(intervals: List<Pair<Long, Long>>): Double {
+        val valid = intervals.filter { it.second > it.first }.sortedBy { it.first }
+        if (valid.isEmpty()) return 0.0
+        var total = 0L
+        var curStart = valid[0].first
+        var curEnd = valid[0].second
+        for (i in 1 until valid.size) {
+            val s = valid[i].first
+            val e = valid[i].second
+            if (s <= curEnd) {
+                if (e > curEnd) curEnd = e
+            } else {
+                total += curEnd - curStart
+                curStart = s
+                curEnd = e
+            }
+        }
+        total += curEnd - curStart
+        return total / 60000.0
+    }
+
+    /**
+     * جلسة بتتضم لليلة اللي قبلها لو الفجوة بينهم 60 دقيقة أو أقل.
+     * الفجوة الأطول معناها نومة تانية (قيلولة أو نوم متقطع) وبتفضل ليلة لوحدها.
+     */
+    fun nights(sessions: List<Session>, gapMinutes: Long = 60): List<Night> {
+        val valid = sessions.filter { it.end > it.start }.sortedBy { it.start }
+        if (valid.isEmpty()) return emptyList()
+        val groups = ArrayList<MutableList<Session>>()
+        for (s in valid) {
+            val last = groups.lastOrNull()
+            if (last == null) {
+                groups.add(mutableListOf(s))
+            } else {
+                val lastEnd = last.maxOf { it.end }
+                val gap = (s.start - lastEnd) / 60000.0
+                if (gap > gapMinutes) groups.add(mutableListOf(s)) else last.add(s)
+            }
+        }
+        return groups.map { g ->
+            val inBed = unionMinutes(g.map { it.start to it.end })
+            val awake = unionMinutes(g.flatMap { s -> s.awake })
+            Night(
+                start = g.minOf { it.start },
+                end = g.maxOf { it.end },
+                inBedMinutes = inBed,
+                asleepMinutes = (inBed - awake).coerceAtLeast(0.0),
+                sessions = g.size
+            )
+        }
+    }
+}

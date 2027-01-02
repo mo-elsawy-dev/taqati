@@ -41,6 +41,10 @@ object EnergyEngine {
         val sleepQuality: Double? = null,
         /** ساعات النوم لآخر 14 ليلة (الأقدم الأول) لحساب دين النوم. */
         val sleepNights: List<Double> = emptyList(),
+        /** عدد جلسات النوم اللي اتدمجت في ليلة أمس. */
+        val sleepSessions: Int = 0,
+        /** وقت السرير للليلة المدموجة بالساعات. */
+        val sleepInBed: Double? = null,
         val rhr: Double? = null,
         /** نبض الراحة اليومي لآخر 28 يوم. */
         val rhrHistory: List<Double> = emptyList(),
@@ -92,6 +96,8 @@ object EnergyEngine {
         val chronicUnits: Double,
         val sleepHours: Double?,
         val sleepDebt: Double?,
+        val sleepSessions: Int,
+        val sleepInBed: Double?,
         val steps: Double?,
         val hrv: Double?,
         val hrvBaseline: Double?,
@@ -444,6 +450,8 @@ object EnergyEngine {
                     Item("ساعات النوم", fmt(i.sleepHours, 1), if (i.sleepHours == null) "none" else "measured"),
                     Item("دين النوم", if (debt == null) "غير متاح" else fmt(debt, 1) + " ساعة", if (debt == null) "none" else "derived"),
                     Item("ليالي في السجل", i.sleepNights.size.toString(), if (i.sleepNights.isEmpty()) "none" else "measured"),
+                    Item("وقت في السرير", i.sleepInBed?.let { fmt(it, 1) + " ساعة" } ?: "غير متاح", if (i.sleepInBed == null) "none" else "measured"),
+                    Item("جلسات الليلة", if (i.sleepSessions > 0) i.sleepSessions.toString() else "غير متاح", if (i.sleepSessions > 0) "measured" else "none"),
                     Item("كفاءة النوم", i.sleepEfficiency?.let { fmt(it * 100.0) + "%" } ?: "غير متاح", if (i.sleepEfficiency == null) "none" else "measured")
                 ),
                 missing = listOfNotNull(
@@ -566,6 +574,8 @@ object EnergyEngine {
             chronicUnits = chronic,
             sleepHours = i.sleepHours,
             sleepDebt = debt,
+            sleepSessions = i.sleepSessions,
+            sleepInBed = i.sleepInBed,
             steps = i.steps,
             hrv = i.hrv,
             hrvBaseline = hrvBase?.first,

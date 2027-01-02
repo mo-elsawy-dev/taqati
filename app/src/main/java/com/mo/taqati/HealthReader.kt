@@ -38,6 +38,10 @@ data class HealthSnapshot(
     val wakeMinutes: Int? = null,
     /** ساعات النوم لكل ليلة في آخر 14 ليلة، الأقدم الأول. */
     val sleepNights: List<Double> = emptyList(),
+    /** عدد جلسات النوم اللي اتدمجت في ليلة أمس. */
+    val sleepSessions: Int = 0,
+    /** وقت السرير للليلة المدموجة بالساعات. */
+    val sleepInBed: Double? = null,
     val rhr: Double? = null,
     /** قراءة نبض الراحة اليومية لآخر 28 يوم، الأقدم الأول. */
     val rhrHistory: List<Double> = emptyList(),
@@ -103,6 +107,8 @@ object HealthReader {
         var sleepHours: Double? = null
         var sleepEfficiency: Double? = null
         var wakeMinutes: Int? = null
+        var sleepInBed: Double? = null
+        var sleepSessions = 0
         val sleepNights = ArrayList<Double>()
         var rhr: Double? = null
         val rhrHistory = ArrayList<Double>()
@@ -128,35 +134,44 @@ object HealthReader {
                     SleepSessionRecord.STAGE_TYPE_AWAKE_IN_BED,
                     SleepSessionRecord.STAGE_TYPE_OUT_OF_BED
                 )
-                fun asleepMinutes(s: SleepSessionRecord): Double {
-                    val bed = Duration.between(s.startTime, s.endTime).toMinutes().toDouble()
-                    val awake = s.stages.filter { it.stage in awakeStages }
-                        .sumOf { Duration.between(it.startTime, it.endTime).toMinutes().toDouble() }
-                    return (bed - awake).coerceAtLeast(0.0)
-                }
-                // كل جلسة بتتنسب لليوم اللي صحيت فيه
-                val byNight = LinkedHashMap<LocalDate, Double>()
-                for (s in recs) {
-                    val night = s.endTime.atZone(zone).toLocalDate()
-                    byNight[night] = (byNight[night] ?: 0.0) + asleepMinutes(s)
-                }
-                for (n in byNight.entries.sortedBy { it.key }) {
-                    if (n.value > 0.0) sleepNights.add(Math.round(n.value / 6.0) / 10.0)
-                }
-                val lastNight = byNight.entries.maxByOrNull { it.key }
-                val main = recs.filter { it.endTime.atZone(zone).toLocalDate() == lastNight?.key }
-                    .maxByOrNull { Duration.between(it.startTime, it.endTime) }
-                if (main != null) {
-                    val inBed = Duration.between(main.startTime, main.endTime).toMinutes().toDouble()
-                    val asleep = asleepMinutes(main)
-                    if (asleep > 0.0) {
-                        sleepHours = Math.round(asleep / 6.0) / 10.0
-                        if (inBed > 60.0) sleepEfficiency = (asleep / inBed).coerceIn(0.4, 1.0)
-                        val wake = main.endTime.atZone(zone)
+                // الجلسات بتتحول لفترات، والدمج بياخد اتحاد الفترات عشان المتداخل ما يتعدش مرتين
+                val nights = SleepMerge.nights(
+                    recs.map { r ->
+                        SleepMerge.Session(
+                            start = r.startTime.toEpochMilli(),
+                            end = r.endTime.toEpochMilli(),
+                            awake = r.stages.filter { it.stage in awakeStages }
+                                .map { it.startTime.toEpochMilli() to it.endTime.toEpochMilli() }
+                        )
+                    }
+                )
+                if (nights.isEmpty()) {
+                    missing.add("النوم")
+                } else {
+                    // كل ليلة بتتنسب لليوم اللي صحيت فيه، والقيلولة بتتحسب في نفس اليوم
+                    val byDate = LinkedHashMap<LocalDate, Double>()
+                    for (n in nights) {
+                        val d = Instant.ofEpochMilli(n.end).atZone(zone).toLocalDate()
+                        byDate[d] = (byDate[d] ?: 0.0) + n.asleepMinutes
+                    }
+                    for (e in byDate.entries.sortedBy { it.key }) {
+                        if (e.value > 0.0) sleepNights.add(Math.round(e.value / 6.0) / 10.0)
+                    }
+                    val latest = byDate.keys.maxOrNull()
+                    val main = nights.filter { Instant.ofEpochMilli(it.end).atZone(zone).toLocalDate() == latest }
+                        .maxByOrNull { it.inBedMinutes }
+                    if (main != null && main.asleepMinutes > 0.0) {
+                        sleepHours = Math.round(main.asleepMinutes / 6.0) / 10.0
+                        sleepInBed = Math.round(main.inBedMinutes / 6.0) / 10.0
+                        sleepSessions = main.sessions
+                        if (main.inBedMinutes > 60.0) {
+                            sleepEfficiency = (main.asleepMinutes / main.inBedMinutes).coerceIn(0.4, 1.0)
+                        }
+                        val wake = Instant.ofEpochMilli(main.end).atZone(zone)
                         wakeMinutes = wake.hour * 60 + wake.minute
                         available.add("النوم")
                     } else missing.add("النوم")
-                } else missing.add("النوم")
+                }
             } catch (e: Exception) {
                 missing.add("النوم")
             }
@@ -274,6 +289,8 @@ object HealthReader {
             sleepEfficiency = sleepEfficiency,
             wakeMinutes = wakeMinutes,
             sleepNights = sleepNights,
+            sleepSessions = sleepSessions,
+            sleepInBed = sleepInBed,
             rhr = rhr,
             rhrHistory = rhrHistory,
             hrv = hrv,
