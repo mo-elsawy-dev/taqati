@@ -233,7 +233,8 @@ object EnergyEngine {
         val duration = dayHours?.let { sleepDurationScore(it) }
         val debt = sleepDebt(i.sleepNights)
         val debtScore = debt?.let { sleepDebtScore(it) }
-        val effScore = i.sleepEfficiency?.let { efficiencyScore(it) }
+        // كفاءة النوم من غير كتلة نوم معروفة مالهاش معنى، فمش بتدي درجة لوحدها
+        val effScore = if (dayHours == null) null else i.sleepEfficiency?.let { efficiencyScore(it) }
         val sleep = mix(duration to 0.50, debtScore to 0.30, effScore to 0.20)
         if (duration == null) missing.add("ساعات النوم")
         if (debt == null) missing.add("سجل أيام النوم")

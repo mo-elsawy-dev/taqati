@@ -107,9 +107,9 @@ class SleepMergeTest {
             SleepMerge.Session(at("2027-01-02", 14), at("2027-01-02", 15))
         )
         assertEquals(1, days.size)
-        assertEquals(10.0, days[0].totalAsleep / 60.0, 0.01)
+        assertEquals("نوم 10 ساعات + قيلولة ساعة", 11.0, days[0].totalAsleep / 60.0, 0.01)
         assertEquals(1, days[0].naps.size)
-        assertEquals(9.0, (days[0].main?.asleepMinutes ?: 0.0) / 60.0, 0.01)
+        assertEquals(10.0, (days[0].main?.asleepMinutes ?: 0.0) / 60.0, 0.01)
     }
 
     @Test
@@ -119,8 +119,8 @@ class SleepMergeTest {
             SleepMerge.Session(at("2027-01-02", 23), at("2027-01-03", 7))
         )
         assertEquals("قيلولة المسا ونوم الليل في نفس اليوم", 1, days.size)
-        assertEquals(8.0, days[0].totalAsleep / 60.0, 0.01)
-        assertEquals(7.0, (days[0].main?.asleepMinutes ?: 0.0) / 60.0, 0.01)
+        assertEquals("ساعة قيلولة + 8 ساعات نوم", 9.0, days[0].totalAsleep / 60.0, 0.01)
+        assertEquals(8.0, (days[0].main?.asleepMinutes ?: 0.0) / 60.0, 0.01)
     }
 
     @Test
