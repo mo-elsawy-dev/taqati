@@ -11,7 +11,7 @@ class SleepMergeTest {
 
     @Test
     fun splitNightIsOneNightWithTheFullTotal() {
-        // 23:00–04:00 و04:30–09:00 = 4.5 + 4.5 = 9 ساعات
+        // 23:00–04:00 و04:30–09:00 = 5 + 4.5 = 9.5 ساعة
         val start = 0L
         val nights = SleepMerge.nights(
             listOf(
@@ -21,8 +21,8 @@ class SleepMergeTest {
         )
         assertEquals(1, nights.size)
         assertEquals(2, nights[0].sessions)
-        assertEquals(600.0, nights[0].inBedMinutes, 0.01)
-        assertEquals(600.0, nights[0].asleepMinutes, 0.01)
+        assertEquals(570.0, nights[0].inBedMinutes, 0.01)
+        assertEquals(570.0, nights[0].asleepMinutes, 0.01)
     }
 
     @Test

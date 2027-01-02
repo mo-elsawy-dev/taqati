@@ -48,8 +48,8 @@ class EnergyEngineTest {
     fun sleepDebtAccumulatesOverFourteenNights() {
         val o = EnergyEngine.compute(base().copy(sleepHours = 6.0, sleepNights = nights(6.0)))
         assertNotNull(o.sleepDebt)
-        assertTrue("دين النوم: ${o.sleepDebt}", (o.sleepDebt ?: 0.0) >= 25.0)
-        assertTrue("درجة النوم بالدين: ${o.sleepScore}", o.sleepScore < 70)
+        assertTrue("نقص النوم: ${o.sleepDebt}", (o.sleepDebt ?: 0.0) >= 25.0)
+        assertTrue("درجة النوم بالنقص: ${o.sleepScore}", o.sleepScore < 70)
     }
 
     @Test

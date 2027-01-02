@@ -39,7 +39,7 @@ object EnergyEngine {
         val sleepHours: Double? = null,
         val sleepEfficiency: Double? = null,
         val sleepQuality: Double? = null,
-        /** ساعات النوم لآخر 14 ليلة (الأقدم الأول) لحساب دين النوم. */
+        /** ساعات النوم لآخر 14 ليلة (الأقدم الأول) لحساب نقص النوم. */
         val sleepNights: List<Double> = emptyList(),
         /** عدد جلسات النوم اللي اتدمجت في ليلة أمس. */
         val sleepSessions: Int = 0,
@@ -162,11 +162,11 @@ object EnergyEngine {
         9.0, 100.0, 10.0, 80.0, 11.0, 50.0, 12.0, 20.0
     )
 
-    /** درجة دين النوم: 100 من غير دين، وتنزل لصفر عند 14 ساعة دين متراكم. */
+    /** درجة نقص النوم: 100 من غير نقص، وتنزل لصفر عند 14 ساعة نقص متراكم. */
     fun sleepDebtScore(debtHours: Double): Double = clip(100.0 - debtHours / 14.0 * 100.0)
 
     /**
-     * دين النوم لآخر 14 ليلة: مجموع العجز عن 8 ساعات، والنوم الزيادة بيرجّع جزء منه.
+     * نقص النوم لآخر 14 ليلة: مجموع العجز عن 8 ساعات، والنوم الزيادة بيرجّع جزء منه.
      * المرجع: Van Dongen et al. 2003 (تأثير تراكم قلة النوم)، وإجماع AASM/SRS 2015 على 7 ساعات كحد أدنى.
      */
     fun sleepDebt(nights: List<Double>): Double? {
@@ -442,13 +442,13 @@ object EnergyEngine {
         indicators.add(
             Indicator(
                 key = "sleep", title = "النوم",
-                question = "نومي كفاية لاحتياجي، ولا في دين متراكم؟",
+                question = "نومي كفاية لاحتياجي، ولا في نقص متراكم؟",
                 value = pct(sleep), display = fmt(sleep), unit = "من 100",
-                formula = "0.50×المدة مقابل 7–9 ساعات + 0.30×دين النوم (14 ليلة، 8 ساعات/ليلة) + 0.20×كفاءة الجلسة",
+                formula = "0.50×المدة مقابل 7–9 ساعات + 0.30×نقص النوم (14 ليلة، 8 ساعات/ليلة) + 0.20×كفاءة الجلسة",
                 reference = "Watson et al. 2015 (AASM/SRS: 7 ساعات فأكثر للبالغين)؛ Van Dongen et al. 2003 (تراكم قلة النوم)؛ كفاءة النوم من مراحل جلسة Health Connect.",
                 inputs = listOf(
                     Item("ساعات النوم", fmt(i.sleepHours, 1), if (i.sleepHours == null) "none" else "measured"),
-                    Item("دين النوم", if (debt == null) "غير متاح" else fmt(debt, 1) + " ساعة", if (debt == null) "none" else "derived"),
+                    Item("نقص النوم", if (debt == null) "غير متاح" else fmt(debt, 1) + " ساعة", if (debt == null) "none" else "derived"),
                     Item("ليالي في السجل", i.sleepNights.size.toString(), if (i.sleepNights.isEmpty()) "none" else "measured"),
                     Item("وقت في السرير", i.sleepInBed?.let { fmt(it, 1) + " ساعة" } ?: "غير متاح", if (i.sleepInBed == null) "none" else "measured"),
                     Item("جلسات الليلة", if (i.sleepSessions > 0) i.sleepSessions.toString() else "غير متاح", if (i.sleepSessions > 0) "measured" else "none"),
