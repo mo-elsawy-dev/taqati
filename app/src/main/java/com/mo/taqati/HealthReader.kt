@@ -42,6 +42,8 @@ data class HealthSnapshot(
     val sleepSessions: Int = 0,
     /** وقت السرير للليلة المدموجة بالساعات. */
     val sleepInBed: Double? = null,
+    /** نوم القيلولة (بالساعات) اللي اتجمع مع نفس يوم النوم. */
+    val napHours: Double? = null,
     val rhr: Double? = null,
     /** قراءة نبض الراحة اليومية لآخر 28 يوم، الأقدم الأول. */
     val rhrHistory: List<Double> = emptyList(),
@@ -108,6 +110,7 @@ object HealthReader {
         var sleepEfficiency: Double? = null
         var wakeMinutes: Int? = null
         var sleepInBed: Double? = null
+        var napHours: Double? = null
         var sleepSessions = 0
         val sleepNights = ArrayList<Double>()
         var rhr: Double? = null
@@ -148,22 +151,19 @@ object HealthReader {
                 if (nights.isEmpty()) {
                     missing.add("النوم")
                 } else {
-                    // كل ليلة بتتنسب لليوم اللي صحيت فيه، والقيلولة بتتحسب في نفس اليوم
-                    val byDate = LinkedHashMap<LocalDate, Double>()
-                    for (n in nights) {
-                        val d = Instant.ofEpochMilli(n.end).atZone(zone).toLocalDate()
-                        byDate[d] = (byDate[d] ?: 0.0) + n.asleepMinutes
+                    // التجميع على أيام النوم (من الظهر للظهر): القيلولة بتنضم لنفس اليوم
+                    val days = SleepMerge.days(nights, zone)
+                    for (d in days) {
+                        if (d.totalAsleep > 0.0) sleepNights.add(Math.round(d.totalAsleep / 6.0) / 10.0)
                     }
-                    for (e in byDate.entries.sortedBy { it.key }) {
-                        if (e.value > 0.0) sleepNights.add(Math.round(e.value / 6.0) / 10.0)
-                    }
-                    val latest = byDate.keys.maxOrNull()
-                    val main = nights.filter { Instant.ofEpochMilli(it.end).atZone(zone).toLocalDate() == latest }
-                        .maxByOrNull { it.inBedMinutes }
+                    val latest = days.lastOrNull()
+                    val main = latest?.main
                     if (main != null && main.asleepMinutes > 0.0) {
                         sleepHours = Math.round(main.asleepMinutes / 6.0) / 10.0
                         sleepInBed = Math.round(main.inBedMinutes / 6.0) / 10.0
                         sleepSessions = main.sessions
+                        val naps = (latest?.naps ?: emptyList()).sumOf { it.asleepMinutes }
+                        napHours = if (naps > 0.0) Math.round(naps / 6.0) / 10.0 else null
                         if (main.inBedMinutes > 60.0) {
                             sleepEfficiency = (main.asleepMinutes / main.inBedMinutes).coerceIn(0.4, 1.0)
                         }
@@ -291,6 +291,7 @@ object HealthReader {
             sleepNights = sleepNights,
             sleepSessions = sleepSessions,
             sleepInBed = sleepInBed,
+            napHours = napHours,
             rhr = rhr,
             rhrHistory = rhrHistory,
             hrv = hrv,

@@ -30,6 +30,7 @@ object EnergyJson {
         put("sleepDebt", o.sleepDebt)
         put("sleepSessions", o.sleepSessions)
         put("sleepInBed", o.sleepInBed)
+        put("napHours", o.napHours)
         put("steps", o.steps)
         put("hrv", o.hrv)
         put("hrvBaseline", o.hrvBaseline)

@@ -3,6 +3,10 @@ package com.mo.taqati
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.LocalTime
+import java.time.ZoneId
 
 /** دمج جلسات النوم: ليلة متقسمة، جلسات متداخلة من الساعة والموبايل، وفجوة طويلة. */
 class SleepMergeTest {
@@ -86,5 +90,55 @@ class SleepMergeTest {
         val total = nights[0].asleepMinutes / 60.0
         assertEquals(8.9, total, 0.01)
         assertTrue("المجموع أكبر من أطول جزء", total > 294.0 / 60.0)
+    }
+
+    // ------------------------------------------------ أيام النوم (الظهر للظهر)
+    private val zone = ZoneId.of("Europe/Berlin")
+    private fun at(day: String, hour: Int, minute: Int = 0): Long =
+        LocalDateTime.of(LocalDate.parse(day), LocalTime.of(hour, minute)).atZone(zone).toInstant().toEpochMilli()
+
+    private fun daysOf(vararg s: SleepMerge.Session) =
+        SleepMerge.days(SleepMerge.nights(s.toList()), zone)
+
+    @Test
+    fun afternoonNapJoinsTheSameSleepDay() {
+        val days = daysOf(
+            SleepMerge.Session(at("2027-01-01", 23), at("2027-01-02", 9)),
+            SleepMerge.Session(at("2027-01-02", 14), at("2027-01-02", 15))
+        )
+        assertEquals(1, days.size)
+        assertEquals(10.0, days[0].totalAsleep / 60.0, 0.01)
+        assertEquals(1, days[0].naps.size)
+        assertEquals(9.0, (days[0].main?.asleepMinutes ?: 0.0) / 60.0, 0.01)
+    }
+
+    @Test
+    fun eveningNapDoesNotCreateAPhantomShortDay() {
+        val days = daysOf(
+            SleepMerge.Session(at("2027-01-02", 20), at("2027-01-02", 21)),
+            SleepMerge.Session(at("2027-01-02", 23), at("2027-01-03", 7))
+        )
+        assertEquals("قيلولة المسا ونوم الليل في نفس اليوم", 1, days.size)
+        assertEquals(8.0, days[0].totalAsleep / 60.0, 0.01)
+        assertEquals(7.0, (days[0].main?.asleepMinutes ?: 0.0) / 60.0, 0.01)
+    }
+
+    @Test
+    fun nightShiftSleepIsOneDay() {
+        val days = daysOf(SleepMerge.Session(at("2027-01-02", 8), at("2027-01-02", 14)))
+        assertEquals(1, days.size)
+        assertEquals(6.0, days[0].totalAsleep / 60.0, 0.01)
+        assertTrue(days[0].naps.isEmpty())
+    }
+
+    @Test
+    fun theLongestBlockIsTheMainSleepEvenIfItIsInTheDay() {
+        val days = daysOf(
+            SleepMerge.Session(at("2027-01-01", 23), at("2027-01-02", 1)),
+            SleepMerge.Session(at("2027-01-02", 13), at("2027-01-02", 16))
+        )
+        assertEquals(1, days.size)
+        assertEquals(180.0, days[0].main?.asleepMinutes ?: 0.0, 0.01)
+        assertEquals(1, days[0].naps.size)
     }
 }

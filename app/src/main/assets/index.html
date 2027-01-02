@@ -263,7 +263,7 @@ body[data-sheet=open] #sheet{transform:translateY(0)}
     <div class="setting-title">إيه اللي بيتم قياسه</div>
     <small>النوم ونبض الراحة وHRV والخطوات والمسافة وجلسات التمرين بتتقرأ من Health Connect. Hooper (تعب وإجهاد وآلام وجودة نوم) وإحساسك بالطاقة بيتسجلوا منك. مفيش أي حساب للسعرات أو الأكل في التطبيق.</small>
   </div>
-  <small>الإصدار 7.2</small>
+  <small>الإصدار 7.3</small>
 </div>
 <script>
 /* ================= ثوابت ================= */
@@ -429,7 +429,7 @@ function render(r){
   let merged='';
   if(r.sleepSessions>1) merged='<small>الليلة دي اتدمجت من '+r.sleepSessions+' جلسات نوم من Samsung Health.</small>';
   $('sleepBox').innerHTML=merged+(si?inputsTable(si):'')+
-    '<small>نقص النوم خلال الأسبوع = مجموع العجز عن 8 ساعات في آخر 7 ليالي. الرقم الكبير هو مجموع الليلة كلها، مش أطول جزء.</small>';
+    '<small>نقص النوم خلال الأسبوع = مجموع العجز عن 8 ساعات في آخر 7 أيام نوم، واليوم من الظهر للظهر: نوم الليل + أي قيلولة بعده. الرقم الكبير فوق هو كتلة النوم الأساسية لوحدها.</small>';
 
   // الحركة
   const mi=ind('movement',r);

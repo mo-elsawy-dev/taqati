@@ -1,5 +1,9 @@
 package com.mo.taqati
 
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+
 /**
  * دمج جلسات النوم من Health Connect في "ليلة" واحدة.
  *
@@ -25,6 +29,38 @@ object SleepMerge {
         val asleepMinutes: Double,
         val sessions: Int
     )
+
+    /** يوم نوم واحد: كتلته الأساسية والقيلولة اللي فيه. */
+    data class Day(
+        val date: LocalDate,
+        val totalAsleep: Double,
+        val main: Night?,
+        val naps: List<Night>
+    )
+
+    /**
+     * يوم النوم بيمتد من الظهر للظهر: النوم اللي بيخلص بعد نص الليل بيتنسب لليوم اللي قبله،
+     * والقيلولة اللي بعد الضهر بتنضم لنفس اليوم، فمفيش "يوم" فاضي فيه قيلولة بس.
+     */
+    fun sleepDay(endMillis: Long, zone: ZoneId): LocalDate =
+        Instant.ofEpochMilli(endMillis - 12L * 3600L * 1000L).atZone(zone).toLocalDate()
+
+    /** تجميع الليالي على أيام النوم: المجموع للعجز، وأكبر كتلة هي النوم الأساسي. */
+    fun days(nights: List<Night>, zone: ZoneId): List<Day> {
+        val grouped = LinkedHashMap<LocalDate, MutableList<Night>>()
+        for (n in nights) {
+            grouped.getOrPut(sleepDay(n.end, zone)) { ArrayList() }.add(n)
+        }
+        return grouped.entries.sortedBy { it.key }.map { e ->
+            val main = e.value.maxByOrNull { it.inBedMinutes }
+            Day(
+                date = e.key,
+                totalAsleep = e.value.sumOf { it.asleepMinutes },
+                main = main,
+                naps = e.value.filter { it !== main }
+            )
+        }
+    }
 
     /** مجموع دقائق اتحاد الفترات — التداخل بيتحسب مرة واحدة. */
     fun unionMinutes(intervals: List<Pair<Long, Long>>): Double {

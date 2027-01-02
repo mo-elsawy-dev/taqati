@@ -45,6 +45,8 @@ object EnergyEngine {
         val sleepSessions: Int = 0,
         /** وقت السرير للليلة المدموجة بالساعات. */
         val sleepInBed: Double? = null,
+        /** قيلولة بالساعات اتجمعت مع نفس يوم النوم. */
+        val napHours: Double? = null,
         val rhr: Double? = null,
         /** نبض الراحة اليومي لآخر 28 يوم. */
         val rhrHistory: List<Double> = emptyList(),
@@ -98,6 +100,7 @@ object EnergyEngine {
         val sleepDebt: Double?,
         val sleepSessions: Int,
         val sleepInBed: Double?,
+        val napHours: Double?,
         val steps: Double?,
         val hrv: Double?,
         val hrvBaseline: Double?,
@@ -453,6 +456,7 @@ object EnergyEngine {
                     Item("ليالي في السجل", i.sleepNights.size.toString(), if (i.sleepNights.isEmpty()) "none" else "measured"),
                     Item("وقت في السرير", i.sleepInBed?.let { fmt(it, 1) + " ساعة" } ?: "غير متاح", if (i.sleepInBed == null) "none" else "measured"),
                     Item("جلسات الليلة", if (i.sleepSessions > 0) i.sleepSessions.toString() else "غير متاح", if (i.sleepSessions > 0) "measured" else "none"),
+                    Item("قيلولة في نفس يوم النوم", i.napHours?.let { fmt(it, 1) + " ساعة" } ?: "مفيش", "measured"),
                     Item("كفاءة النوم", i.sleepEfficiency?.let { fmt(it * 100.0) + "%" } ?: "غير متاح", if (i.sleepEfficiency == null) "none" else "measured")
                 ),
                 missing = listOfNotNull(
@@ -577,6 +581,7 @@ object EnergyEngine {
             sleepDebt = debt,
             sleepSessions = i.sleepSessions,
             sleepInBed = i.sleepInBed,
+            napHours = i.napHours,
             steps = i.steps,
             hrv = i.hrv,
             hrvBaseline = hrvBase?.first,

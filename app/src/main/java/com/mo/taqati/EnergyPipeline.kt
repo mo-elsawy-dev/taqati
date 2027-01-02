@@ -21,6 +21,7 @@ object EnergyPipeline {
         put("sleepEfficiency", s.sleepEfficiency)
         o.put("sleepSessions", s.sleepSessions)
         put("sleepInBed", s.sleepInBed)
+        put("napHours", s.napHours)
         put("wakeMinutes", s.wakeMinutes?.toDouble())
         put("rhr", s.rhr)
         put("steps", s.steps)
@@ -70,6 +71,7 @@ object EnergyPipeline {
                 sleepNights = doubles(o.optString("sleepNights", "")),
                 sleepSessions = o.optInt("sleepSessions", 0),
                 sleepInBed = d("sleepInBed"),
+                napHours = d("napHours"),
                 rhr = d("rhr"),
                 rhrHistory = doubles(o.optString("rhrHistory", "")),
                 hrv = d("hrv"),
@@ -168,6 +170,7 @@ object EnergyPipeline {
             sleepNights = nights,
             sleepSessions = snap?.sleepSessions ?: 0,
             sleepInBed = snap?.sleepInBed,
+            napHours = snap?.napHours,
             rhr = snap?.rhr,
             rhrHistory = snap?.rhrHistory ?: emptyList(),
             hrv = snap?.hrv,
