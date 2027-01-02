@@ -45,11 +45,19 @@ class EnergyEngineTest {
     }
 
     @Test
-    fun sleepDebtAccumulatesOverFourteenNights() {
+    fun sleepDebtAccumulatesOverSevenNights() {
         val o = EnergyEngine.compute(base().copy(sleepHours = 6.0, sleepNights = nights(6.0)))
         assertNotNull(o.sleepDebt)
-        assertTrue("نقص النوم: ${o.sleepDebt}", (o.sleepDebt ?: 0.0) >= 25.0)
+        assertEquals("14 ليلة من 6 ساعات = نقص 14 ساعة (النافذة 7 ليالي)", 14.0, o.sleepDebt ?: -1.0, 0.001)
         assertTrue("درجة النوم بالنقص: ${o.sleepScore}", o.sleepScore < 70)
+    }
+
+    @Test
+    fun sleepDebtWindowIsTheLastSevenNights() {
+        val seven = EnergyEngine.sleepDebt(nights(6.0, 7))
+        val fourteen = EnergyEngine.sleepDebt(nights(6.0, 14))
+        assertEquals(14.0, seven ?: -1.0, 0.001)
+        assertEquals("النافذة 7 ليالي حتى لو السجل 14", 14.0, fourteen ?: -1.0, 0.001)
     }
 
     @Test

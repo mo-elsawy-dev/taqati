@@ -166,13 +166,13 @@ object EnergyEngine {
     fun sleepDebtScore(debtHours: Double): Double = clip(100.0 - debtHours / 14.0 * 100.0)
 
     /**
-     * نقص النوم لآخر 14 ليلة: مجموع العجز عن 8 ساعات، والنوم الزيادة بيرجّع جزء منه.
+     * نقص النوم خلال الأسبوع: مجموع العجز عن 8 ساعات في آخر 7 ليالي، والنوم الزيادة بيرجّع نص الزيادة.
      * المرجع: Van Dongen et al. 2003 (تأثير تراكم قلة النوم)، وإجماع AASM/SRS 2015 على 7 ساعات كحد أدنى.
      */
     fun sleepDebt(nights: List<Double>): Double? {
         if (nights.isEmpty()) return null
         var debt = 0.0
-        for (h in nights.takeLast(14)) {
+        for (h in nights.takeLast(7)) {
             if (h < SLEEP_NEED) debt += SLEEP_NEED - h
             else debt -= (h - SLEEP_NEED) * 0.5
         }
@@ -231,7 +231,7 @@ object EnergyEngine {
         val effScore = i.sleepEfficiency?.let { efficiencyScore(it) }
         val sleep = mix(duration to 0.50, debtScore to 0.30, effScore to 0.20)
         if (duration == null) missing.add("ساعات النوم")
-        if (debt == null) missing.add("سجل 14 ليلة")
+        if (debt == null) missing.add("سجل ليالي النوم")
 
         // ---------------------------------------------------- نبض الراحة و HRV
         val rhrBase = stats(i.rhrHistory)
@@ -442,13 +442,14 @@ object EnergyEngine {
         indicators.add(
             Indicator(
                 key = "sleep", title = "النوم",
-                question = "نومي كفاية لاحتياجي، ولا في نقص متراكم؟",
+                question = "نومي كفاية لاحتياجي، ولا في نقص متراكم خلال الأسبوع؟",
                 value = pct(sleep), display = fmt(sleep), unit = "من 100",
-                formula = "0.50×المدة مقابل 7–9 ساعات + 0.30×نقص النوم (14 ليلة، 8 ساعات/ليلة) + 0.20×كفاءة الجلسة",
-                reference = "Watson et al. 2015 (AASM/SRS: 7 ساعات فأكثر للبالغين)؛ Van Dongen et al. 2003 (تراكم قلة النوم)؛ كفاءة النوم من مراحل جلسة Health Connect.",
+                formula = "0.50×المدة مقابل 7–9 ساعات + 0.30×نقص النوم خلال الأسبوع (آخر 7 ليالي، 8 ساعات/ليلة) + 0.20×كفاءة الجلسة",
+                reference = "Watson et al. 2015 (AASM/SRS: 7 ساعات فأكثر للبالغين)؛ Van Dongen et al. 2003 (تراكم قلة النوم على ليالي متتالية)؛ كفاءة النوم من مراحل جلسة Health Connect. نافذة نقص النوم: آخر 7 ليالي.",
                 inputs = listOf(
                     Item("ساعات النوم", fmt(i.sleepHours, 1), if (i.sleepHours == null) "none" else "measured"),
-                    Item("نقص النوم", if (debt == null) "غير متاح" else fmt(debt, 1) + " ساعة", if (debt == null) "none" else "derived"),
+                    Item("نقص النوم خلال الأسبوع", if (debt == null) "غير متاح" else fmt(debt, 1) + " ساعة", if (debt == null) "none" else "derived"),
+                    Item("نافذة الحساب", "آخر 7 ليالي", "derived"),
                     Item("ليالي في السجل", i.sleepNights.size.toString(), if (i.sleepNights.isEmpty()) "none" else "measured"),
                     Item("وقت في السرير", i.sleepInBed?.let { fmt(it, 1) + " ساعة" } ?: "غير متاح", if (i.sleepInBed == null) "none" else "measured"),
                     Item("جلسات الليلة", if (i.sleepSessions > 0) i.sleepSessions.toString() else "غير متاح", if (i.sleepSessions > 0) "measured" else "none"),

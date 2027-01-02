@@ -263,7 +263,7 @@ body[data-sheet=open] #sheet{transform:translateY(0)}
     <div class="setting-title">إيه اللي بيتم قياسه</div>
     <small>النوم ونبض الراحة وHRV والخطوات والمسافة وجلسات التمرين بتتقرأ من Health Connect. Hooper (تعب وإجهاد وآلام وجودة نوم) وإحساسك بالطاقة بيتسجلوا منك. مفيش أي حساب للسعرات أو الأكل في التطبيق.</small>
   </div>
-  <small>الإصدار 7.1</small>
+  <small>الإصدار 7.2</small>
 </div>
 <script>
 /* ================= ثوابت ================= */
@@ -402,7 +402,7 @@ function render(r){
   $('statRecovery').textContent=(rec!=null&&rec>=0)?rec:'—';
   $('statRecovery').style.setProperty('--rc',(rec!=null&&rec>=0)?tone(rec):'var(--mute)');
   $('statSleep').textContent=(r.sleepHours!=null)?(Math.round(r.sleepHours*10)/10):'—';
-  $('statSleepSub').textContent=(r.sleepDebt!=null)?('نقص النوم '+Math.round(r.sleepDebt*10)/10+' س'):((r.sleepHours!=null)?'ساعة':'غير متاح');
+  $('statSleepSub').textContent=(r.sleepDebt!=null)?('نقص النوم خلال الأسبوع '+Math.round(r.sleepDebt*10)/10+' س'):((r.sleepHours!=null)?'ساعة':'غير متاح');
   $('rec').textContent=r.rec||'—';
   $('why').textContent=r.why||'';
   const order=['available','recovery','sleep','load','wellness','rhr','hrv','movement'];
@@ -429,7 +429,7 @@ function render(r){
   let merged='';
   if(r.sleepSessions>1) merged='<small>الليلة دي اتدمجت من '+r.sleepSessions+' جلسات نوم من Samsung Health.</small>';
   $('sleepBox').innerHTML=merged+(si?inputsTable(si):'')+
-    '<small>نقص النوم = مجموع العجز عن 8 ساعات في آخر 14 ليلة. الرقم الكبير هو مجموع الليلة كلها، مش أطول جزء.</small>';
+    '<small>نقص النوم خلال الأسبوع = مجموع العجز عن 8 ساعات في آخر 7 ليالي. الرقم الكبير هو مجموع الليلة كلها، مش أطول جزء.</small>';
 
   // الحركة
   const mi=ind('movement',r);
@@ -465,7 +465,7 @@ function render(r){
   // اللي جاي من Health Connect
   const rows=[];
   if(r.sleepHours!=null)rows.push('النوم: '+r.sleepHours+' ساعة');
-  if(r.sleepDebt!=null)rows.push('نقص النوم: '+Math.round(r.sleepDebt*10)/10+' ساعة');
+  if(r.sleepDebt!=null)rows.push('نقص النوم خلال الأسبوع: '+Math.round(r.sleepDebt*10)/10+' ساعة');
   if(r.rhr!=null)rows.push('نبض الراحة: '+Math.round(r.rhr)+' bpm'+(r.rhrBaseline!=null?' · خط أساسك '+Math.round(r.rhrBaseline):''));
   if(r.hrv!=null)rows.push('HRV: '+Math.round(r.hrv)+' ms'+(r.hrvBaseline!=null?' · خط أساسك '+Math.round(r.hrvBaseline):''));
   if(r.hrv==null)rows.push('HRV: غير متاح (Samsung Health مش بيبعت قراءات)');
